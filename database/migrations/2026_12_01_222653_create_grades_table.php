@@ -13,7 +13,14 @@ return new class extends Migration
     {
         Schema::create('grades', function (Blueprint $table) {
             $table->id();
+            $table->foreignId('service_id')
+                ->constrained()
+                ->restrictOnDelete();
+            $table->string('name');
+            $table->unsignedTinyInteger('level');
             $table->timestamps();
+
+            $table->unique(['service_id', 'level']);
         });
     }
 

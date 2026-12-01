@@ -3,8 +3,33 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Student extends Model
 {
-    //
+    use SoftDeletes;
+
+    protected $fillable = [
+        'grade_id',
+        'full_name',
+        'birth_date',
+        'phone',
+        'email',
+        'address',
+        'profile_photo_path',
+        'status',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'birth_date' => 'date',
+        ];
+    }
+
+    public function grade(): BelongsTo
+    {
+        return $this->belongsTo(Grade::class);
+    }
 }
