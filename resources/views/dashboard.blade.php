@@ -11,13 +11,21 @@
     <main class="mx-auto max-w-7xl px-6 py-12">
         <header class="flex items-center justify-between">
             <h1 class="text-2xl font-semibold">{{ __('Dashboard') }}</h1>
-            <form method="POST" action="{{ route('logout') }}">
-                @csrf
-                <button type="submit"
-                    class="rounded-md bg-gray-800 px-4 py-2 text-sm font-semibold text-white hover:bg-gray-700">
-                    {{ __('Log out') }}
-                </button>
-            </form>
+            <div class="flex items-center gap-4">
+                @if (auth()->user()->hasRole('Admin'))
+                    <a href="{{ route('admin.users.index') }}"
+                        class="text-sm font-semibold text-indigo-700 hover:text-indigo-900">
+                        {{ __('Manage users') }}
+                    </a>
+                @endif
+                <form method="POST" action="{{ route('logout') }}">
+                    @csrf
+                    <button type="submit"
+                        class="rounded-md bg-gray-800 px-4 py-2 text-sm font-semibold text-white hover:bg-gray-700">
+                        {{ __('Log out') }}
+                    </button>
+                </form>
+            </div>
         </header>
 
         <p class="mt-8">{{ __('You are logged in as :name.', ['name' => auth()->user()->name]) }}</p>
