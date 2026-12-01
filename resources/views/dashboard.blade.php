@@ -30,6 +30,10 @@
                             class="text-sm font-semibold text-indigo-700 hover:text-indigo-900">
                             {{ __('إدارة الطلاب') }}
                         </a>
+                        <a href="{{ route('admin.attendance.index') }}"
+                            class="text-sm font-semibold text-indigo-700 hover:text-indigo-900">
+                            {{ __('إدارة الحضور') }}
+                        </a>
                     </nav>
                 @endif
                 <form method="POST" action="{{ route('logout') }}">

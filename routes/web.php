@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AttendanceController;
 use App\Http\Controllers\Admin\GradeController;
 use App\Http\Controllers\Admin\ServiceController;
 use App\Http\Controllers\Admin\StudentController;
@@ -22,6 +23,8 @@ Route::middleware(['auth', 'role:Admin'])
         Route::resource('grades', GradeController::class)->except(['show', 'destroy']);
         Route::resource('users', UserController::class)->except(['show', 'destroy']);
         Route::resource('students', StudentController::class)->except(['destroy']);
+        Route::resource('attendance', AttendanceController::class)
+            ->only(['index', 'create', 'store', 'edit', 'update']);
         Route::patch('users/{user}/status', [UserController::class, 'updateStatus'])
             ->name('users.status');
         Route::get('students/{student}/photo', [StudentController::class, 'photo'])
