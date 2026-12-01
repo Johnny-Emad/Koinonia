@@ -155,12 +155,12 @@ class ServiceAndGradeManagementTest extends TestCase
 
             foreach ($serviceData['grade_names'] as $level => $name) {
                 $this->post(route('admin.grades.store'), [
-                    'service_id' => $service,
+                    'service_id' => $service->id,
                     'level' => $level,
                 ])->assertRedirect(route('admin.grades.index'));
 
                 $this->assertDatabaseHas('grades', [
-                    'service_id' => $service,
+                    'service_id' => $service->id,
                     'level' => $level,
                     'name' => $name,
                 ]);
