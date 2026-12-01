@@ -26,6 +26,10 @@
                             class="text-sm font-semibold text-indigo-700 hover:text-indigo-900">
                             {{ __('Manage users') }}
                         </a>
+                        <a href="{{ route('admin.students.index') }}"
+                            class="text-sm font-semibold text-indigo-700 hover:text-indigo-900">
+                            {{ __('إدارة الطلاب') }}
+                        </a>
                     </nav>
                 @endif
                 <form method="POST" action="{{ route('logout') }}">
