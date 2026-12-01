@@ -72,6 +72,7 @@ class UserManagementTest extends TestCase
         $user = User::query()->where('email', 'new-servant@example.test')->firstOrFail();
         $this->assertTrue(Hash::check('new-secret-password', $user->password));
         $this->assertTrue($user->is_active);
+        $this->assertNull($user->phone);
         $this->assertSame(['Servant'], $user->getRoleNames()->all());
     }
 
@@ -109,6 +110,18 @@ class UserManagementTest extends TestCase
         $this->assertSame('555-0102', $user->phone);
         $this->assertSame($originalPassword, $user->getRawOriginal('password'));
         $this->assertSame(['Admin'], $user->getRoleNames()->all());
+    }
+
+    public function test_user_management_does_not_expose_a_user_deletion_route(): void
+    {
+        $admin = $this->createAdmin();
+        $user = User::factory()->create();
+
+        $this->actingAs($admin)
+            ->delete('/admin/users/'.$user->getKey())
+            ->assertMethodNotAllowed();
+
+        $this->assertDatabaseHas('users', ['id' => $user->getKey()]);
     }
 
     public function test_admin_can_keep_a_users_existing_email_when_editing(): void

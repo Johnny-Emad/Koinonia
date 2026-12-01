@@ -15,7 +15,7 @@ Route::middleware(['auth', 'role:Admin'])
     ->prefix('admin')
     ->name('admin.')
     ->group(function () {
-        Route::resource('users', UserController::class)->except('show');
+        Route::resource('users', UserController::class)->except(['show', 'destroy']);
         Route::patch('users/{user}/status', [UserController::class, 'updateStatus'])
             ->name('users.status');
     });
