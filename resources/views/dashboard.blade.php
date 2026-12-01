@@ -13,10 +13,20 @@
             <h1 class="text-2xl font-semibold">{{ __('Dashboard') }}</h1>
             <div class="flex items-center gap-4">
                 @if (auth()->user()->hasRole('Admin'))
-                    <a href="{{ route('admin.users.index') }}"
-                        class="text-sm font-semibold text-indigo-700 hover:text-indigo-900">
-                        {{ __('Manage users') }}
-                    </a>
+                    <nav class="flex flex-wrap items-center gap-4">
+                        <a href="{{ route('admin.services.index') }}"
+                            class="text-sm font-semibold text-indigo-700 hover:text-indigo-900">
+                            {{ __('إدارة الخدمات') }}
+                        </a>
+                        <a href="{{ route('admin.grades.index') }}"
+                            class="text-sm font-semibold text-indigo-700 hover:text-indigo-900">
+                            {{ __('إدارة الصفوف') }}
+                        </a>
+                        <a href="{{ route('admin.users.index') }}"
+                            class="text-sm font-semibold text-indigo-700 hover:text-indigo-900">
+                            {{ __('Manage users') }}
+                        </a>
+                    </nav>
                 @endif
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf

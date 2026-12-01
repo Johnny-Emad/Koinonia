@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>تعديل الخدمة - {{ config('app.name') }}</title>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+</head>
+<body class="min-h-screen bg-gray-100 text-gray-900 antialiased">
+    <main class="mx-auto max-w-3xl px-6 py-12">
+        <a href="{{ route('admin.services.index') }}" class="text-sm font-medium text-indigo-700 hover:text-indigo-900">
+            العودة إلى الخدمات
+        </a>
+        <h1 class="mb-6 mt-3 text-2xl font-semibold">تعديل الخدمة</h1>
+        @include('admin.users._feedback')
+        @include('admin.services._form', ['service' => $service])
+    </main>
+</body>
+</html>
