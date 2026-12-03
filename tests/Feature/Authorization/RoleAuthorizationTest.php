@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Authorization;
 
+use App\Models\Service;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
@@ -60,11 +61,19 @@ class RoleAuthorizationTest extends TestCase
 
     public function test_servant_can_access_dashboard_without_admin_management_links(): void
     {
-        $servant = User::factory()->create();
+        $service = Service::create([
+            'name' => 'Preparatory',
+            'slug' => 'preparatory',
+        ]);
+        $servant = User::factory()->create([
+            'is_active' => true,
+            'account_status' => 'active',
+        ]);
         $servant->assignRole(Role::firstOrCreate([
             'name' => 'Servant',
             'guard_name' => 'web',
         ]));
+        $servant->services()->attach($service);
 
         $this->actingAs($servant)
             ->get(route('dashboard'))
@@ -73,9 +82,9 @@ class RoleAuthorizationTest extends TestCase
                 'إدارة الخدمات',
                 'إدارة الصفوف',
                 'Manage users',
-                'إدارة الطلاب',
-                'إدارة الحضور',
-            ]);
+            ])
+            ->assertSee('href="'.route('admin.students.index').'"', false)
+            ->assertSee('href="'.route('admin.attendance.index').'"', false);
     }
 
     public function test_admin_receives_forbidden_response_from_servant_route(): void

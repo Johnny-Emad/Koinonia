@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -23,6 +24,7 @@ class ServantRegistrationController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255'],
             'phone' => ['nullable', 'string', 'max:255'],
+            'current_password' => ['nullable', 'string'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
         ]);
 
@@ -43,6 +45,13 @@ class ServantRegistrationController extends Controller
                 if ($existing->pending_application_id) {
                     throw ValidationException::withMessages([
                         'email' => __('You already have a pending application.'),
+                    ]);
+                }
+
+                if (! in_array($existing->account_status, ['rejected', 'deactivated'], true)
+                    || ! Hash::check($validated['current_password'] ?? '', $existing->password)) {
+                    throw ValidationException::withMessages([
+                        'current_password' => __('The existing account password is incorrect.'),
                     ]);
                 }
 

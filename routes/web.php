@@ -14,8 +14,19 @@ Route::get('/', function () {
 });
 
 Route::get('/dashboard', [DashboardController::class, 'index'])
-    ->middleware('auth')
+    ->middleware(['auth', 'role:Admin|Servant'])
     ->name('dashboard');
+
+Route::middleware(['auth', 'role:Admin|Servant'])
+    ->prefix('admin')
+    ->name('admin.')
+    ->group(function () {
+        Route::resource('students', StudentController::class)->except(['destroy']);
+        Route::resource('attendance', AttendanceController::class)
+            ->only(['index', 'create', 'store', 'edit', 'update']);
+        Route::get('students/{student}/photo', [StudentController::class, 'photo'])
+            ->name('students.photo');
+    });
 
 Route::middleware(['auth', 'role:Admin'])
     ->prefix('admin')
@@ -30,13 +41,8 @@ Route::middleware(['auth', 'role:Admin'])
             ->name('applications.approve');
         Route::patch('applications/{application}/reject', [ServantApplicationController::class, 'reject'])
             ->name('applications.reject');
-        Route::resource('students', StudentController::class)->except(['destroy']);
-        Route::resource('attendance', AttendanceController::class)
-            ->only(['index', 'create', 'store', 'edit', 'update']);
         Route::patch('users/{user}/status', [UserController::class, 'updateStatus'])
             ->name('users.status');
-        Route::get('students/{student}/photo', [StudentController::class, 'photo'])
-            ->name('students.photo');
     });
 
 require __DIR__.'/auth.php';

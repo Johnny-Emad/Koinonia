@@ -8,6 +8,7 @@ use App\Http\Requests\UpdateStudentRequest;
 use App\Models\Grade;
 use App\Models\Service;
 use App\Models\Student;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -26,8 +27,14 @@ class StudentController extends Controller
             'status' => ['nullable', Rule::in(['active', 'inactive'])],
         ]);
 
+        $user = $request->user();
+        $serviceIds = $user->accessibleServiceIds();
+        $this->authorizeServiceFilter($user, $validatedFilters['service_id'] ?? null);
+        $this->authorizeGradeFilter($user, $validatedFilters['grade_id'] ?? null);
+
         $query = Student::query()
             ->with(['grade.service'])
+            ->whereHas('grade', fn ($grades) => $grades->whereIn('service_id', $serviceIds))
             ->orderBy('full_name');
 
         if (! empty($validatedFilters['search'])) {
@@ -54,8 +61,11 @@ class StudentController extends Controller
             $query->where('status', $validatedFilters['status']);
         }
 
-        $services = Service::query()->orderBy('name')->get();
-        $gradeQuery = Grade::query()->with('service')->orderBy('level');
+        $services = Service::query()->whereIn('id', $serviceIds)->orderBy('name')->get();
+        $gradeQuery = Grade::query()
+            ->with('service')
+            ->whereIn('service_id', $serviceIds)
+            ->orderBy('level');
         if (! empty($validatedFilters['service_id'])) {
             $gradeQuery->where('service_id', (int) $validatedFilters['service_id']);
         }
@@ -68,11 +78,15 @@ class StudentController extends Controller
         ]);
     }
 
-    public function create(): View
+    public function create(Request $request): View
     {
         return view('admin.students.create', [
             'student' => new Student,
-            'grades' => Grade::query()->with('service')->orderBy('level')->get(),
+            'grades' => Grade::query()
+                ->with('service')
+                ->whereIn('service_id', $request->user()->accessibleServiceIds())
+                ->orderBy('level')
+                ->get(),
         ]);
     }
 
@@ -92,24 +106,41 @@ class StudentController extends Controller
             ->with('success', 'تم إنشاء الطالب بنجاح.');
     }
 
-    public function show(Student $student): View
+    public function show(Request $request, Student $student): View
     {
+        $this->authorizeStudent($request, $student);
         $student->load('grade.service');
+        $serviceIds = $request->user()->accessibleServiceIds();
 
         return view('admin.students.show', [
             'student' => $student,
-            'previousStudent' => Student::query()->whereKeyNot($student->getKey())->where('id', '<', $student->id)->orderByDesc('id')->first(),
-            'nextStudent' => Student::query()->whereKeyNot($student->getKey())->where('id', '>', $student->id)->orderBy('id')->first(),
+            'previousStudent' => Student::query()
+                ->whereHas('grade', fn ($grades) => $grades->whereIn('service_id', $serviceIds))
+                ->whereKeyNot($student->getKey())
+                ->where('id', '<', $student->id)
+                ->orderByDesc('id')
+                ->first(),
+            'nextStudent' => Student::query()
+                ->whereHas('grade', fn ($grades) => $grades->whereIn('service_id', $serviceIds))
+                ->whereKeyNot($student->getKey())
+                ->where('id', '>', $student->id)
+                ->orderBy('id')
+                ->first(),
         ]);
     }
 
-    public function edit(Student $student): View
+    public function edit(Request $request, Student $student): View
     {
+        $this->authorizeStudent($request, $student);
         $student->load('grade.service');
 
         return view('admin.students.edit', [
             'student' => $student,
-            'grades' => Grade::query()->with('service')->orderBy('level')->get(),
+            'grades' => Grade::query()
+                ->with('service')
+                ->whereIn('service_id', $request->user()->accessibleServiceIds())
+                ->orderBy('level')
+                ->get(),
         ]);
     }
 
@@ -135,13 +166,43 @@ class StudentController extends Controller
             ->with('success', 'تم تحديث بيانات الطالب بنجاح.');
     }
 
-    public function photo(Student $student): BinaryFileResponse
+    public function photo(Request $request, Student $student): BinaryFileResponse
     {
+        $this->authorizeStudent($request, $student);
         abort_if(! $student->profile_photo_path, 404);
 
         $path = Storage::disk('local')->path($student->profile_photo_path);
         abort_unless(is_file($path), 404);
 
         return response()->file($path);
+    }
+
+    private function authorizeStudent(Request $request, Student $student): void
+    {
+        $student->loadMissing('grade');
+
+        abort_unless($request->user()->hasServiceAccess($student->grade->service_id), 403);
+    }
+
+    private function authorizeServiceFilter(User $user, mixed $serviceId): void
+    {
+        if (is_int($serviceId) || is_string($serviceId)) {
+            $service = Service::query()->find($serviceId);
+
+            if ($service) {
+                abort_unless($user->hasServiceAccess($service->id), 403);
+            }
+        }
+    }
+
+    private function authorizeGradeFilter(User $user, mixed $gradeId): void
+    {
+        if (is_int($gradeId) || is_string($gradeId)) {
+            $grade = Grade::query()->find($gradeId);
+
+            if ($grade) {
+                abort_unless($user->hasServiceAccess($grade->service_id), 403);
+            }
+        }
     }
 }

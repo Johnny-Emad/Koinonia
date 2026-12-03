@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Service;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -30,21 +31,39 @@ class UserController extends Controller
             abort(403);
         }
 
+        $user->load('services');
+
         return view('admin.users.edit', [
             'user' => $user,
+            'services' => Service::query()
+                ->whereIn('slug', ['preparatory', 'secondary'])
+                ->orderBy('name')
+                ->get(),
         ]);
     }
 
     public function update(Request $request, User $user): RedirectResponse
     {
+        if ($user->hasRole('Admin')) {
+            abort(403);
+        }
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user)],
             'phone' => ['nullable', 'string', 'max:255'],
             'password' => ['nullable', 'string', 'min:8'],
+            'service_ids' => ['sometimes', 'array', 'min:1'],
+            'service_ids.*' => [
+                'required',
+                'integer',
+                'distinct',
+                Rule::exists('services', 'id')->where(fn ($query) => $query
+                    ->whereIn('slug', ['preparatory', 'secondary'])),
+            ],
         ]);
 
-        if ($user->hasRole('Admin')) {
+        if (array_key_exists('service_ids', $validated) && ! $user->hasRole('Servant')) {
             abort(403);
         }
 
@@ -58,6 +77,10 @@ class UserController extends Controller
             }
 
             $user->save();
+
+            if (array_key_exists('service_ids', $validated)) {
+                $user->services()->sync($validated['service_ids']);
+            }
         });
 
         return redirect()
@@ -67,13 +90,13 @@ class UserController extends Controller
 
     public function updateStatus(Request $request, User $user): RedirectResponse
     {
-        $validated = $request->validate([
-            'is_active' => ['required', 'boolean'],
-        ]);
-
         if ($user->hasRole('Admin')) {
             abort(403);
         }
+
+        $validated = $request->validate([
+            'is_active' => ['required', 'boolean'],
+        ]);
 
         if ((bool) $validated['is_active']) {
             throw ValidationException::withMessages([

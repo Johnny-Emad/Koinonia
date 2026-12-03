@@ -269,6 +269,8 @@ class ServiceAndGradeManagementTest extends TestCase
     {
         $servant = User::factory()->create();
         $servant->assignRole($this->createRole('Servant'));
+        $service = $this->createService('Preparatory Service', 'preparatory');
+        $servant->services()->attach($service);
 
         $this->actingAs($servant);
 

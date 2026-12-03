@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Grade;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -13,7 +14,12 @@ class StoreStudentRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return true;
+        $gradeId = $this->input('grade_id');
+        $grade = is_int($gradeId) || is_string($gradeId)
+            ? Grade::query()->find($gradeId)
+            : null;
+
+        return ! $grade || $this->user()?->hasServiceAccess($grade->service_id) === true;
     }
 
     /**

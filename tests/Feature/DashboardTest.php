@@ -182,6 +182,8 @@ class DashboardTest extends TestCase
     {
         $servant = User::factory()->create();
         $servant->assignRole($this->createRole('Servant'));
+        $service = $this->createGrade('Preparatory Service', 'preparatory', 'First Grade', 1)->service;
+        $servant->services()->attach($service);
 
         $this->actingAs($servant)
             ->get(route('dashboard'))
@@ -227,19 +229,80 @@ class DashboardTest extends TestCase
             ->assertDontSeeText('Confidential Student');
     }
 
-    public function test_servant_sees_only_the_welcome_landing_page_without_global_data_or_admin_links(): void
+    public function test_preparatory_only_servant_sees_only_authorized_dashboard_data(): void
     {
         $this->travelTo('2026-12-03 12:00:00');
         $admin = $this->createAdmin();
-        $servant = User::factory()->create();
-        $servant->assignRole($this->createRole('Servant'));
-        $grade = $this->createGrade('Private Service', 'private-service', 'Private Grade', 1);
-        $student = Student::factory()->create([
-            'grade_id' => $grade->id,
-            'full_name' => 'Confidential Student',
+        $preparatory = $this->createGrade('Preparatory Service', 'preparatory', 'Preparatory Grade', 1);
+        $secondary = $this->createGrade('Secondary Service', 'secondary', 'Secondary Grade', 1);
+        $servant = $this->createServant([$preparatory->service]);
+        $student = Student::factory()->create(['grade_id' => $preparatory->id]);
+        $unauthorizedStudent = Student::factory()->create([
+            'grade_id' => $secondary->id,
+            'full_name' => 'Unauthorized Student',
         ]);
         Attendance::create([
             'student_id' => $student->id,
+            'attendance_date' => '2026-12-03',
+            'status' => 'present',
+            'recorded_by' => $admin->id,
+        ]);
+        Attendance::create([
+            'student_id' => $unauthorizedStudent->id,
+            'attendance_date' => '2026-12-03',
+            'status' => 'absent',
+            'recorded_by' => $admin->id,
+        ]);
+
+        $this->actingAs($servant)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertViewMissing('adminDashboard')
+            ->assertViewHas('servantDashboard', function (array $dashboard): bool {
+                $this->assertSame(1, $dashboard['totalStudents']);
+                $this->assertSame(['present' => 1, 'absent' => 0], $dashboard['todayAttendance']);
+                $this->assertSame(1, $dashboard['studentsByService']->sum('studentCount'));
+
+                return true;
+            })
+            ->assertSeeText('مرحبًا، '.$servant->name)
+            ->assertSeeText('إجمالي المخدومين في خدماتك')
+            ->assertSeeText('Preparatory Service')
+            ->assertSeeText('حضور اليوم')
+            ->assertDontSeeText([
+                'Unauthorized Student',
+                'Secondary Service',
+                'Secondary Grade',
+                'إجمالي الطلاب النشطين',
+                'إجمالي حسابات المستخدمين النشطة',
+                'الطلاب حسب الخدمة',
+                'الطلاب حسب الصف',
+                'إجمالي الخدام',
+            ])
+            ->assertSee('href="'.route('admin.students.index').'"', false)
+            ->assertSee('href="'.route('admin.attendance.index').'"', false)
+            ->assertDontSee('href="'.route('admin.users.index').'"', false)
+            ->assertDontSee('href="'.route('admin.services.index').'"', false)
+            ->assertDontSee('href="'.route('admin.grades.index').'"', false);
+    }
+
+    public function test_secondary_only_servant_sees_secondary_counts_and_attendance_only(): void
+    {
+        $this->travelTo('2026-12-03 12:00:00');
+        $admin = $this->createAdmin();
+        $preparatory = $this->createGrade('Preparatory Service', 'preparatory', 'Preparatory Grade', 1);
+        $secondary = $this->createGrade('Secondary Service', 'secondary', 'Secondary Grade', 1);
+        $servant = $this->createServant([$secondary->service]);
+        $preparatoryStudent = Student::factory()->create(['grade_id' => $preparatory->id]);
+        $secondaryStudent = Student::factory()->create(['grade_id' => $secondary->id]);
+        Attendance::create([
+            'student_id' => $preparatoryStudent->id,
+            'attendance_date' => '2026-12-03',
+            'status' => 'absent',
+            'recorded_by' => $admin->id,
+        ]);
+        Attendance::create([
+            'student_id' => $secondaryStudent->id,
             'attendance_date' => '2026-12-03',
             'status' => 'present',
             'recorded_by' => $admin->id,
@@ -248,25 +311,103 @@ class DashboardTest extends TestCase
         $this->actingAs($servant)
             ->get(route('dashboard'))
             ->assertOk()
-            ->assertViewMissing('adminDashboard')
-            ->assertSeeText('مرحبًا، '.$servant->name)
-            ->assertSeeText('نتمنى لك يومًا موفقًا.')
-            ->assertDontSeeText([
-                'إجمالي الطلاب النشطين',
-                'إجمالي حسابات المستخدمين النشطة',
-                'الطلاب حسب الخدمة',
-                'الطلاب حسب الصف',
-                'حضور اليوم',
-                'ملخص الحضور لآخر سبعة أيام',
-                'Confidential Student',
-                'Private Service',
-                'Private Grade',
-            ])
-            ->assertDontSee('href="'.route('admin.students.index').'"', false)
-            ->assertDontSee('href="'.route('admin.attendance.index').'"', false)
-            ->assertDontSee('href="'.route('admin.users.index').'"', false)
-            ->assertDontSee('href="'.route('admin.services.index').'"', false)
-            ->assertDontSee('href="'.route('admin.grades.index').'"', false);
+            ->assertViewHas('servantDashboard', function (array $dashboard): bool {
+                $this->assertSame(1, $dashboard['totalStudents']);
+                $this->assertSame(['present' => 1, 'absent' => 0], $dashboard['todayAttendance']);
+                $this->assertSame([[
+                    'serviceId' => 2,
+                    'serviceName' => 'Secondary Service',
+                    'studentCount' => 1,
+                ]], $dashboard['studentsByService']->all());
+
+                return true;
+            })
+            ->assertSeeText('Secondary Service')
+            ->assertDontSeeText('Preparatory Service')
+            ->assertDontSeeText('إجمالي الخدام')
+            ->assertViewMissing('adminDashboard');
+    }
+
+    public function test_dual_service_servant_sees_both_service_statistics(): void
+    {
+        $this->travelTo('2026-12-03 12:00:00');
+        $admin = $this->createAdmin();
+        $preparatory = $this->createGrade('Preparatory Service', 'preparatory', 'Preparatory Grade', 1);
+        $secondary = $this->createGrade('Secondary Service', 'secondary', 'Secondary Grade', 1);
+        $servant = $this->createServant([$preparatory->service, $secondary->service]);
+        $preparatoryStudent = Student::factory()->create(['grade_id' => $preparatory->id]);
+        $secondaryStudent = Student::factory()->create(['grade_id' => $secondary->id]);
+        Attendance::create([
+            'student_id' => $preparatoryStudent->id,
+            'attendance_date' => '2026-12-03',
+            'status' => 'present',
+            'recorded_by' => $admin->id,
+        ]);
+        Attendance::create([
+            'student_id' => $secondaryStudent->id,
+            'attendance_date' => '2026-12-03',
+            'status' => 'absent',
+            'recorded_by' => $admin->id,
+        ]);
+
+        $this->actingAs($servant)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertViewHas('servantDashboard', function (array $dashboard): bool {
+                $this->assertSame(2, $dashboard['totalStudents']);
+                $this->assertSame(['present' => 1, 'absent' => 1], $dashboard['todayAttendance']);
+
+                return true;
+            })
+            ->assertSeeText(['Preparatory Service', 'Secondary Service'])
+            ->assertDontSeeText('إجمالي الخدام')
+            ->assertViewMissing('adminDashboard');
+    }
+
+    public function test_admin_dashboard_reports_service_student_servant_and_attendance_totals(): void
+    {
+        $this->travelTo('2026-12-03 12:00:00');
+        $admin = $this->createAdmin();
+        $preparatory = $this->createGrade('Preparatory Service', 'preparatory', 'Preparatory Grade', 1);
+        $secondary = $this->createGrade('Secondary Service', 'secondary', 'Secondary Grade', 1);
+        $preparatoryStudent = Student::factory()->create(['grade_id' => $preparatory->id]);
+        Student::factory()->create([
+            'grade_id' => $preparatory->id,
+            'status' => 'inactive',
+        ]);
+        $secondaryStudent = Student::factory()->create(['grade_id' => $secondary->id]);
+        $this->createServant([$preparatory->service]);
+        $this->createServant([$secondary->service]);
+        $this->createServant([$preparatory->service, $secondary->service]);
+        Attendance::create([
+            'student_id' => $preparatoryStudent->id,
+            'attendance_date' => '2026-12-03',
+            'status' => 'present',
+            'recorded_by' => $admin->id,
+        ]);
+        Attendance::create([
+            'student_id' => $secondaryStudent->id,
+            'attendance_date' => '2026-12-03',
+            'status' => 'absent',
+            'recorded_by' => $admin->id,
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertViewHas('adminDashboard', function (array $dashboard): bool {
+                $this->assertSame(3, $dashboard['totalStudents']);
+                $this->assertSame(2, $dashboard['preparatoryStudents']);
+                $this->assertSame(1, $dashboard['secondaryStudents']);
+                $this->assertSame(3, $dashboard['totalServants']);
+                $this->assertSame(2, $dashboard['preparatoryServants']);
+                $this->assertSame(2, $dashboard['secondaryServants']);
+                $this->assertSame(1, $dashboard['dualServiceServants']);
+                $this->assertSame(['present' => 1, 'absent' => 1], $dashboard['todayAttendance']);
+
+                return true;
+            })
+            ->assertSeeText(['مخدومو إعدادي', 'مخدومو ثانوي', 'إجمالي الخدام']);
     }
 
     public function test_guest_is_redirected_to_login_from_dashboard(): void
@@ -277,14 +418,14 @@ class DashboardTest extends TestCase
 
     public function test_admin_receives_zero_counts_and_empty_groups_when_no_data_exists(): void
     {
-        $admin = $this->createAdmin(['is_active' => false]);
+        $admin = $this->createAdmin();
 
         $this->actingAs($admin)
             ->get(route('dashboard'))
             ->assertOk()
             ->assertViewHas('adminDashboard', static function (array $dashboard): bool {
                 return $dashboard['totalActiveStudents'] === 0
-                    && $dashboard['totalActiveAccounts'] === 0
+                    && $dashboard['totalActiveAccounts'] === 1
                     && $dashboard['activeStudentsByService']->isEmpty()
                     && $dashboard['activeStudentsByGrade']->isEmpty()
                     && $dashboard['todayAttendance'] === ['present' => 0, 'absent' => 0]
@@ -315,6 +456,23 @@ class DashboardTest extends TestCase
             'name' => $name,
             'guard_name' => 'web',
         ]);
+    }
+
+    /**
+     * @param  array<int, Service>  $services
+     */
+    private function createServant(array $services): User
+    {
+        $servant = User::factory()->create([
+            'is_active' => true,
+            'account_status' => 'active',
+        ]);
+        $servant->assignRole($this->createRole('Servant'));
+        $servant->services()->attach(
+            collect($services)->map(static fn (Service $service): int => $service->id)->all()
+        );
+
+        return $servant;
     }
 
     private function createGrade(string $serviceName, string $serviceSlug, string $gradeName, int $level): Grade

@@ -114,6 +114,34 @@ class ServantAccountLifecycleTest extends TestCase
         $this->assertDatabaseCount('servant_applications', 1);
     }
 
+    public function test_rejected_servant_can_reapply_without_overwriting_previous_decision(): void
+    {
+        $admin = $this->createAdmin();
+        $user = $this->createPendingUser();
+        $previousApplication = $user->pendingApplication;
+
+        $this->actingAs($admin)
+            ->patch(route('admin.applications.reject', $previousApplication))
+            ->assertRedirect();
+
+        $this->post(route('logout'));
+
+        $this->post(route('register'), [
+            'name' => 'Returning Servant',
+            'email' => $user->email,
+            'current_password' => 'password',
+            'password' => 'new-password-123',
+            'password_confirmation' => 'new-password-123',
+        ])->assertRedirect(route('login'));
+
+        $user->refresh();
+        $this->assertSame('pending', $user->account_status);
+        $this->assertFalse($user->is_active);
+        $this->assertSame('rejected', $previousApplication->fresh()->status);
+        $this->assertSame('pending', $user->pendingApplication->status);
+        $this->assertDatabaseCount('servant_applications', 2);
+    }
+
     public function test_deactivated_servant_can_reapply_without_auto_reactivation(): void
     {
         $deactivated = User::factory()->create([
@@ -126,6 +154,7 @@ class ServantAccountLifecycleTest extends TestCase
         $this->post(route('register'), [
             'name' => 'Reactivate Request',
             'email' => $deactivated->email,
+            'current_password' => 'password',
             'password' => 'password123',
             'password_confirmation' => 'password123',
         ])->assertRedirect(route('login'));
@@ -135,6 +164,27 @@ class ServantAccountLifecycleTest extends TestCase
         $this->assertFalse($deactivated->is_active);
         $this->assertCount(1, $deactivated->servantApplications);
         $this->assertSame([], $deactivated->getRoleNames()->all());
+    }
+
+    public function test_reapplication_rejects_an_incorrect_existing_account_password(): void
+    {
+        $deactivated = User::factory()->create([
+            'email' => 'incorrect-password@example.test',
+            'is_active' => false,
+            'account_status' => 'deactivated',
+        ]);
+
+        $this->post(route('register'), [
+            'name' => 'Unauthorized Applicant',
+            'email' => $deactivated->email,
+            'current_password' => 'incorrect-password',
+            'password' => 'new-password-123',
+            'password_confirmation' => 'new-password-123',
+        ])->assertSessionHasErrors('current_password');
+
+        $this->assertSame('deactivated', $deactivated->fresh()->account_status);
+        $this->assertFalse($deactivated->fresh()->is_active);
+        $this->assertDatabaseCount('servant_applications', 0);
     }
 
     public function test_duplicate_pending_application_is_rejected(): void
@@ -170,6 +220,22 @@ class ServantAccountLifecycleTest extends TestCase
         $this->actingAs($servant)
             ->get(route('dashboard'))
             ->assertRedirect(route('login'));
+        $this->assertGuest();
+    }
+
+    public function test_active_servant_without_a_service_assignment_cannot_access_dashboard(): void
+    {
+        $servant = User::factory()->create([
+            'is_active' => true,
+            'account_status' => 'active',
+        ]);
+        $servant->assignRole($this->createRole('Servant'));
+
+        $this->actingAs($servant)
+            ->get(route('dashboard'))
+            ->assertRedirect(route('login'))
+            ->assertSessionHasErrors('email');
+
         $this->assertGuest();
     }
 

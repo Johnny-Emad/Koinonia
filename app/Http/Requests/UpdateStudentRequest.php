@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Grade;
+use App\Models\Student;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -13,7 +15,19 @@ class UpdateStudentRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return true;
+        $user = $this->user();
+        $student = $this->route('student');
+
+        if (! $user || ! $student instanceof Student || ! $user->hasServiceAccess($student->grade->service_id)) {
+            return false;
+        }
+
+        $gradeId = $this->input('grade_id');
+        $grade = is_int($gradeId) || is_string($gradeId)
+            ? Grade::query()->find($gradeId)
+            : null;
+
+        return ! $grade || $user->hasServiceAccess($grade->service_id);
     }
 
     /**

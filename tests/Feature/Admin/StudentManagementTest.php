@@ -91,6 +91,27 @@ class StudentManagementTest extends TestCase
             ->assertSeeText('غير نشط');
     }
 
+    public function test_admin_can_view_students_from_both_services(): void
+    {
+        $admin = $this->createAdmin();
+        $preparatory = $this->createGrade('Preparatory Service', 'preparatory', 'أولى إعدادي', 1);
+        $secondary = $this->createGrade('Secondary Service', 'secondary', 'أولى ثانوي', 1);
+        Student::factory()->create([
+            'grade_id' => $preparatory->id,
+            'full_name' => 'Preparatory Student',
+        ]);
+        Student::factory()->create([
+            'grade_id' => $secondary->id,
+            'full_name' => 'Secondary Student',
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.students.index'))
+            ->assertOk()
+            ->assertSeeText('Preparatory Student')
+            ->assertSeeText('Secondary Student');
+    }
+
     public function test_admin_can_edit_a_student(): void
     {
         $admin = $this->createAdmin();
@@ -229,24 +250,107 @@ class StudentManagementTest extends TestCase
         $this->assertSame('inactive', $student->fresh()->status);
     }
 
-    public function test_servants_receive_forbidden_for_student_management(): void
+    public function test_servants_can_manage_students_in_an_assigned_service(): void
     {
         $servant = User::factory()->create();
         $servant->assignRole($this->createRole('Servant'));
         $grade = $this->createGrade('Preparatory Service', 'preparatory', 'أولى إعدادي', 1);
+        $servant->services()->attach($grade->service_id);
         $student = Student::factory()->create(['grade_id' => $grade->id, 'full_name' => 'Private Student']);
 
-        $this->actingAs($servant);
+        $this->actingAs($servant)
+            ->get(route('admin.students.index'))
+            ->assertOk()
+            ->assertSeeText('Private Student');
 
-        foreach ([
-            route('admin.students.index'),
-            route('admin.students.create'),
-            route('admin.students.show', $student),
-            route('admin.students.edit', $student),
-            route('admin.students.photo', $student),
-        ] as $path) {
-            $this->get($path)->assertForbidden();
-        }
+        $this->get(route('admin.students.create'))
+            ->assertOk()
+            ->assertSeeText('أولى إعدادي');
+
+        $this->get(route('admin.students.show', $student))->assertOk();
+        $this->get(route('admin.students.edit', $student))->assertOk();
+    }
+
+    public function test_servants_cannot_access_students_or_grades_outside_their_service(): void
+    {
+        $servant = User::factory()->create();
+        $servant->assignRole($this->createRole('Servant'));
+        $preparatory = $this->createGrade('Preparatory Service', 'preparatory', 'أولى إعدادي', 1);
+        $secondary = $this->createGrade('Secondary Service', 'secondary', 'أولى ثانوي', 1);
+        $servant->services()->attach($preparatory->service_id);
+        $preparatoryStudent = Student::factory()->create([
+            'grade_id' => $preparatory->id,
+            'full_name' => 'Authorized Student',
+        ]);
+        $secondaryStudent = Student::factory()->create([
+            'grade_id' => $secondary->id,
+            'full_name' => 'Unauthorized Student',
+        ]);
+
+        $this->actingAs($servant)
+            ->get(route('admin.students.index'))
+            ->assertOk()
+            ->assertSeeText('Authorized Student')
+            ->assertDontSeeText('Unauthorized Student');
+
+        $this->get(route('admin.students.index', ['service_id' => $secondary->service_id]))->assertForbidden();
+        $this->get(route('admin.students.index', ['grade_id' => $secondary->id]))->assertForbidden();
+        $this->get(route('admin.students.show', $secondaryStudent))->assertForbidden();
+        $this->get(route('admin.students.edit', $secondaryStudent))->assertForbidden();
+        $this->get(route('admin.students.photo', $secondaryStudent))->assertForbidden();
+
+        $this->post(route('admin.students.store'), [
+            'full_name' => 'Forged Student',
+            'grade_id' => $secondary->id,
+            'status' => 'active',
+        ])->assertForbidden();
+
+        $this->put(route('admin.students.update', $preparatoryStudent), [
+            'full_name' => 'Forged Update',
+            'grade_id' => $secondary->id,
+            'status' => 'active',
+        ])->assertForbidden();
+
+        $this->assertDatabaseMissing('students', ['full_name' => 'Forged Student']);
+        $this->assertDatabaseHas('students', [
+            'id' => $preparatoryStudent->id,
+            'full_name' => 'Authorized Student',
+            'grade_id' => $preparatory->id,
+        ]);
+    }
+
+    public function test_secondary_only_and_dual_service_servants_see_only_granted_students(): void
+    {
+        $preparatory = $this->createGrade('Preparatory Service', 'preparatory', 'أولى إعدادي', 1);
+        $secondary = $this->createGrade('Secondary Service', 'secondary', 'أولى ثانوي', 1);
+        $preparatoryStudent = Student::factory()->create([
+            'grade_id' => $preparatory->id,
+            'full_name' => 'Preparatory Student',
+        ]);
+        $secondaryStudent = Student::factory()->create([
+            'grade_id' => $secondary->id,
+            'full_name' => 'Secondary Student',
+        ]);
+        $servantRole = $this->createRole('Servant');
+        $secondaryServant = User::factory()->create();
+        $secondaryServant->assignRole($servantRole);
+        $secondaryServant->services()->attach($secondary->service_id);
+        $dualServiceServant = User::factory()->create();
+        $dualServiceServant->assignRole($servantRole);
+        $dualServiceServant->services()->attach([$preparatory->service_id, $secondary->service_id]);
+
+        $this->actingAs($secondaryServant)
+            ->get(route('admin.students.index'))
+            ->assertOk()
+            ->assertSeeText('Secondary Student')
+            ->assertDontSeeText('Preparatory Student');
+
+        $this->get(route('admin.students.show', $preparatoryStudent))->assertForbidden();
+
+        $this->actingAs($dualServiceServant)
+            ->get(route('admin.students.index'))
+            ->assertOk()
+            ->assertSeeText(['Preparatory Student', 'Secondary Student']);
     }
 
     public function test_guests_are_redirected_from_student_management(): void
@@ -301,9 +405,10 @@ class StudentManagementTest extends TestCase
 
         $servant = User::factory()->create();
         $servant->assignRole($this->createRole('Servant'));
+        $servant->services()->attach($grade->service_id);
         $this->actingAs($servant)
             ->get(route('admin.students.photo', $student))
-            ->assertForbidden();
+            ->assertOk();
     }
 
     public function test_student_management_has_no_deletion_route(): void

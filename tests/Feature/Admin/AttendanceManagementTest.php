@@ -266,10 +266,15 @@ class AttendanceManagementTest extends TestCase
         Attendance::create($attributes);
     }
 
-    public function test_guests_are_redirected_and_servants_are_forbidden_from_attendance_routes(): void
+    public function test_guests_are_redirected_and_assigned_servants_can_manage_attendance(): void
     {
+        $this->travelTo('2026-12-02 12:00:00');
         $grade = $this->createGrade('Preparatory Service', 'preparatory', 'First Grade');
         $student = Student::factory()->create(['grade_id' => $grade->id]);
+        $newStudent = Student::factory()->create([
+            'grade_id' => $grade->id,
+            'status' => 'active',
+        ]);
         $attendance = Attendance::create([
             'student_id' => $student->id,
             'attendance_date' => '2026-12-01',
@@ -288,14 +293,90 @@ class AttendanceManagementTest extends TestCase
 
         $servant = User::factory()->create();
         $servant->assignRole($this->createRole('Servant'));
+        $servant->services()->attach($grade->service_id);
         $this->actingAs($servant);
 
         foreach ($routes as $path) {
-            $this->get($path)->assertForbidden();
+            $this->get($path)->assertOk();
         }
 
-        $this->post(route('admin.attendance.store'), [])->assertForbidden();
-        $this->put(route('admin.attendance.update', $attendance), ['status' => 'present'])->assertForbidden();
+        $this->post(route('admin.attendance.store'), $this->attendancePayload(
+            $grade,
+            [['student_id' => $newStudent->id, 'status' => 'present']]
+        ))
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $this->put(route('admin.attendance.update', $attendance), ['status' => 'present'])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('attendances', [
+            'student_id' => $newStudent->id,
+            'recorded_by' => $servant->id,
+            'status' => 'present',
+        ]);
+        $this->assertDatabaseHas('attendances', [
+            'id' => $attendance->id,
+            'recorded_by' => $servant->id,
+            'status' => 'present',
+        ]);
+    }
+
+    public function test_servants_cannot_read_or_submit_attendance_for_an_unassigned_service(): void
+    {
+        $this->travelTo('2026-12-02 12:00:00');
+        $servant = User::factory()->create();
+        $servant->assignRole($this->createRole('Servant'));
+        $preparatory = $this->createGrade('Preparatory Service', 'preparatory', 'First Grade');
+        $secondary = $this->createGrade('Secondary Service', 'secondary', 'First Grade');
+        $servant->services()->attach($preparatory->service_id);
+        $authorizedStudent = Student::factory()->create(['grade_id' => $preparatory->id]);
+        $unauthorizedStudent = Student::factory()->create(['grade_id' => $secondary->id]);
+        $unauthorizedAttendance = Attendance::create([
+            'student_id' => $unauthorizedStudent->id,
+            'attendance_date' => '2026-12-01',
+            'status' => 'absent',
+            'recorded_by' => $this->createAdmin()->id,
+        ]);
+
+        $this->actingAs($servant)
+            ->get(route('admin.attendance.index'))
+            ->assertOk()
+            ->assertDontSeeText($unauthorizedStudent->full_name);
+
+        $this->get(route('admin.attendance.index', ['service_id' => $secondary->service_id]))
+            ->assertForbidden();
+        $this->get(route('admin.attendance.create', [
+            'service_id' => $secondary->service_id,
+            'grade_id' => $secondary->id,
+        ]))->assertForbidden();
+        $this->get(route('admin.attendance.edit', $unauthorizedAttendance))->assertForbidden();
+        $this->put(route('admin.attendance.update', $unauthorizedAttendance), ['status' => 'present'])
+            ->assertForbidden();
+
+        $this->post(route('admin.attendance.store'), $this->attendancePayload(
+            $secondary,
+            [['student_id' => $unauthorizedStudent->id, 'status' => 'present']]
+        ))->assertForbidden();
+
+        $this->post(route('admin.attendance.store'), $this->attendancePayload(
+            $preparatory,
+            [['student_id' => $unauthorizedStudent->id, 'status' => 'present']]
+        ))->assertForbidden();
+
+        $this->post(route('admin.attendance.store'), [
+            ...$this->attendancePayload(
+                $preparatory,
+                [['student_id' => $authorizedStudent->id, 'status' => 'present']]
+            ),
+            'grade_id' => $secondary->id,
+        ])->assertForbidden();
+
+        $this->assertDatabaseCount('attendances', 1);
+        $this->assertDatabaseHas('attendances', [
+            'id' => $unauthorizedAttendance->id,
+            'status' => 'absent',
+        ]);
     }
 
     private function createAdmin(): User

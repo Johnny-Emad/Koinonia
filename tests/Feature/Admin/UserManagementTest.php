@@ -91,6 +91,34 @@ class UserManagementTest extends TestCase
         $this->assertSame(['Servant'], $user->getRoleNames()->all());
     }
 
+    public function test_admin_can_change_a_servants_service_assignments(): void
+    {
+        $admin = $this->createAdmin();
+        $servant = User::factory()->create();
+        $servant->assignRole($this->createRole('Servant'));
+        $preparatory = Service::create(['name' => 'Preparatory', 'slug' => 'preparatory']);
+        $secondary = Service::create(['name' => 'Secondary', 'slug' => 'secondary']);
+        $servant->services()->attach($preparatory);
+
+        $this->actingAs($admin)
+            ->get(route('admin.users.edit', $servant))
+            ->assertOk()
+            ->assertSee('name="service_ids[]"', false);
+
+        $this->put(route('admin.users.update', $servant), [
+            'name' => $servant->name,
+            'email' => $servant->email,
+            'phone' => $servant->phone,
+            'service_ids' => [$secondary->id],
+        ])->assertRedirect(route('admin.users.edit', $servant));
+
+        $this->assertSame(
+            [$secondary->id],
+            $servant->fresh()->services()->pluck('services.id')->all()
+        );
+        $this->assertSame(['Servant'], $servant->fresh()->getRoleNames()->all());
+    }
+
     public function test_user_management_does_not_expose_a_user_deletion_route(): void
     {
         $admin = $this->createAdmin();

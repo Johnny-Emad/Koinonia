@@ -9,6 +9,7 @@ use App\Models\Attendance;
 use App\Models\Grade;
 use App\Models\Service;
 use App\Models\Student;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -20,9 +21,14 @@ class AttendanceController extends Controller
 {
     public function index(Request $request): View
     {
+        $user = $request->user();
+        $this->authorizeServiceFilter($user, $request->input('service_id'));
+        $this->authorizeGradeFilter($user, $request->input('grade_id'));
+
         $gradeRule = Rule::exists('grades', 'id');
 
-        if ($request->filled('service_id')) {
+        if ($request->filled('service_id')
+            && (is_int($request->input('service_id')) || is_string($request->input('service_id')))) {
             $gradeRule->where('service_id', $request->input('service_id'));
         }
 
@@ -32,9 +38,14 @@ class AttendanceController extends Controller
             'grade_id' => ['nullable', 'integer', $gradeRule],
             'attendance_date' => ['nullable', 'date_format:Y-m-d'],
         ]);
+        $serviceIds = $user->accessibleServiceIds();
 
         $attendancesQuery = Attendance::query()
             ->with(['student.grade.service', 'recordedBy'])
+            ->whereHas(
+                'student.grade',
+                fn ($query) => $query->whereIn('service_id', $serviceIds)
+            )
             ->orderByDesc('attendance_date')
             ->orderBy('student_id');
 
@@ -63,7 +74,10 @@ class AttendanceController extends Controller
             );
         }
 
-        $gradesQuery = Grade::query()->with('service')->orderBy('level');
+        $gradesQuery = Grade::query()
+            ->with('service')
+            ->whereIn('service_id', $serviceIds)
+            ->orderBy('level');
 
         if (! empty($filters['service_id'])) {
             $gradesQuery->where('service_id', $filters['service_id']);
@@ -71,7 +85,7 @@ class AttendanceController extends Controller
 
         return view('admin.attendance.index', [
             'attendances' => $attendancesQuery->paginate(20)->withQueryString(),
-            'services' => Service::query()->orderBy('name')->get(),
+            'services' => Service::query()->whereIn('id', $serviceIds)->orderBy('name')->get(),
             'grades' => $gradesQuery->get(),
             'filters' => $filters,
         ]);
@@ -79,9 +93,14 @@ class AttendanceController extends Controller
 
     public function create(Request $request): View
     {
+        $user = $request->user();
+        $this->authorizeServiceFilter($user, $request->input('service_id'));
+        $this->authorizeGradeFilter($user, $request->input('grade_id'));
+
         $gradeRule = Rule::exists('grades', 'id');
 
-        if ($request->filled('service_id')) {
+        if ($request->filled('service_id')
+            && (is_int($request->input('service_id')) || is_string($request->input('service_id')))) {
             $gradeRule->where('service_id', $request->input('service_id'));
         }
 
@@ -90,6 +109,7 @@ class AttendanceController extends Controller
             'grade_id' => ['nullable', 'integer', $gradeRule],
             'attendance_date' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
         ]);
+        $serviceIds = $user->accessibleServiceIds();
 
         $attendanceDate = $filters['attendance_date'] ?? today()->toDateString();
         $grade = null;
@@ -120,14 +140,17 @@ class AttendanceController extends Controller
                 ->get();
         }
 
-        $gradesQuery = Grade::query()->with('service')->orderBy('level');
+        $gradesQuery = Grade::query()
+            ->with('service')
+            ->whereIn('service_id', $serviceIds)
+            ->orderBy('level');
 
         if (! empty($filters['service_id'])) {
             $gradesQuery->where('service_id', $filters['service_id']);
         }
 
         return view('admin.attendance.create', [
-            'services' => Service::query()->orderBy('name')->get(),
+            'services' => Service::query()->whereIn('id', $serviceIds)->orderBy('name')->get(),
             'grades' => $gradesQuery->get(),
             'grade' => $grade,
             'students' => $students,
@@ -195,8 +218,10 @@ class AttendanceController extends Controller
             ->with('success', 'تم تسجيل الحضور بنجاح.');
     }
 
-    public function edit(Attendance $attendance): View
+    public function edit(Request $request, Attendance $attendance): View
     {
+        $attendance->loadMissing('student.grade');
+        abort_unless($request->user()->hasServiceAccess($attendance->student->grade->service_id), 403);
         $attendance->load(['student.grade.service', 'recordedBy']);
 
         return view('admin.attendance.edit', [
@@ -219,5 +244,27 @@ class AttendanceController extends Controller
                 'attendance_date' => $attendance->attendance_date->toDateString(),
             ])
             ->with('success', 'تم تحديث سجل الحضور بنجاح.');
+    }
+
+    private function authorizeServiceFilter(User $user, mixed $serviceId): void
+    {
+        if (is_int($serviceId) || is_string($serviceId)) {
+            $service = Service::query()->find($serviceId);
+
+            if ($service) {
+                abort_unless($user->hasServiceAccess($service->id), 403);
+            }
+        }
+    }
+
+    private function authorizeGradeFilter(User $user, mixed $gradeId): void
+    {
+        if (is_int($gradeId) || is_string($gradeId)) {
+            $grade = Grade::query()->find($gradeId);
+
+            if ($grade) {
+                abort_unless($user->hasServiceAccess($grade->service_id), 403);
+            }
+        }
     }
 }

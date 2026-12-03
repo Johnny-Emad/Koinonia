@@ -48,6 +48,25 @@
         @enderror
     </div>
 
+    @if ($user->exists && $user->hasRole('Servant'))
+        <fieldset class="space-y-3">
+            <legend class="text-sm font-medium">{{ __('Service access') }}</legend>
+            @foreach ($services as $service)
+                <label class="flex items-center gap-2">
+                    <input type="checkbox" name="service_ids[]" value="{{ $service->id }}"
+                        @checked(in_array($service->id, (array) old('service_ids', $user->services->modelKeys())))>
+                    <span>{{ $service->name }}</span>
+                </label>
+            @endforeach
+            @error('service_ids')
+                <p class="text-sm text-red-700">{{ $message }}</p>
+            @enderror
+            @error('service_ids.*')
+                <p class="text-sm text-red-700">{{ $message }}</p>
+            @enderror
+        </fieldset>
+    @endif
+
     <button type="submit"
         class="rounded-md bg-gray-800 px-4 py-2 text-sm font-semibold text-white hover:bg-gray-700">
         {{ $user->exists ? __('Save changes') : __('Create account') }}

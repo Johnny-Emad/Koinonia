@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Grade;
+use App\Models\Service;
 use App\Models\Student;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -15,6 +17,47 @@ class StoreAttendanceRequest extends FormRequest
      */
     public function authorize(): bool
     {
+        $user = $this->user();
+
+        if (! $user) {
+            return false;
+        }
+
+        $serviceId = $this->input('service_id');
+        $service = is_int($serviceId) || is_string($serviceId)
+            ? Service::query()->find($serviceId)
+            : null;
+        if ($service && ! $user->hasServiceAccess($service->id)) {
+            return false;
+        }
+
+        $gradeId = $this->input('grade_id');
+        $grade = is_int($gradeId) || is_string($gradeId)
+            ? Grade::query()->find($gradeId)
+            : null;
+        if ($grade && ! $user->hasServiceAccess($grade->service_id)) {
+            return false;
+        }
+
+        $studentIds = collect($this->input('attendance', []))
+            ->pluck('student_id')
+            ->filter(static fn (mixed $studentId): bool => is_int($studentId)
+                || (is_string($studentId) && ctype_digit($studentId)))
+            ->filter()
+            ->unique();
+
+        $studentServiceIds = Student::query()
+            ->whereIn('students.id', $studentIds)
+            ->join('grades', 'students.grade_id', '=', 'grades.id')
+            ->pluck('grades.service_id')
+            ->unique();
+
+        foreach ($studentServiceIds as $serviceId) {
+            if (! $user->hasServiceAccess((int) $serviceId)) {
+                return false;
+            }
+        }
+
         return true;
     }
 
@@ -25,13 +68,16 @@ class StoreAttendanceRequest extends FormRequest
      */
     public function rules(): array
     {
+        $gradeRule = Rule::exists('grades', 'id');
+        $serviceId = $this->input('service_id');
+
+        if (is_int($serviceId) || is_string($serviceId)) {
+            $gradeRule->where('service_id', $serviceId);
+        }
+
         return [
             'service_id' => ['required', 'integer', 'exists:services,id'],
-            'grade_id' => [
-                'required',
-                'integer',
-                Rule::exists('grades', 'id')->where('service_id', $this->input('service_id')),
-            ],
+            'grade_id' => ['required', 'integer', $gradeRule],
             'attendance_date' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
             'attendance' => ['required', 'array', 'min:1'],
             'attendance.*.student_id' => ['required', 'integer', 'distinct', 'exists:students,id'],
