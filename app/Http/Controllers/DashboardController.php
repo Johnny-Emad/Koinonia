@@ -6,17 +6,45 @@ use App\Models\Attendance;
 use App\Models\Service;
 use App\Models\Student;
 use App\Models\User;
+use App\Services\DashboardCacheService;
 use App\Support\AttendanceWeek;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
+    public function __construct(private readonly DashboardCacheService $dashboardCache) {}
+
     public function index(Request $request): View
     {
         $user = $request->user();
         $serviceIds = $user->accessibleServiceIds();
 
+        if (! $user->isAdmin()) {
+            $servantDashboard = $this->dashboardCache->rememberServantDashboard(
+                $user->id,
+                fn () => $this->buildSharedDashboard($serviceIds),
+            );
+
+            return view('dashboard', ['servantDashboard' => $servantDashboard]);
+        }
+
+        $adminDashboard = $this->dashboardCache->rememberAdminDashboard(
+            fn () => $this->buildAdminDashboard($serviceIds),
+        );
+
+        return view('dashboard', ['adminDashboard' => $adminDashboard]);
+    }
+
+    /**
+     * Build the shared dashboard data, scoped to the given service IDs.
+     * Used as-is for servants; merged into the admin dashboard for admins.
+     *
+     * @param  \Illuminate\Support\Collection<int, int>  $serviceIds
+     * @return array<string, mixed>
+     */
+    private function buildSharedDashboard(\Illuminate\Support\Collection $serviceIds): array
+    {
         $weekStart = AttendanceWeek::currentStart();
         $recentWeeksStart = $weekStart->subWeeks(5);
 
@@ -93,7 +121,7 @@ class DashboardController extends Controller
                 'count' => (int) $attendance->attendance_count,
             ]);
 
-        $dashboard = [
+        return [
             'totalStudents' => Student::query()
                 ->whereHas('grade', fn ($query) => $query->whereIn('service_id', $serviceIds))
                 ->count(),
@@ -104,12 +132,18 @@ class DashboardController extends Controller
             ],
             'recentWeeklyAttendanceSummary' => $recentWeeklyAttendanceSummary,
         ];
+    }
 
-        if (! $user->isAdmin()) {
-            return view('dashboard', [
-                'servantDashboard' => $dashboard,
-            ]);
-        }
+    /**
+     * Build the full admin dashboard, which includes all shared stats
+     * plus admin-only servant and service-breakdown counts.
+     *
+     * @param  \Illuminate\Support\Collection<int, int>  $serviceIds
+     * @return array<string, mixed>
+     */
+    private function buildAdminDashboard(\Illuminate\Support\Collection $serviceIds): array
+    {
+        $sharedDashboard = $this->buildSharedDashboard($serviceIds);
 
         $servantQuery = User::query()
             ->whereHas('roles', fn ($query) => $query->where('name', 'Servant'));
@@ -120,47 +154,44 @@ class DashboardController extends Controller
             ? Service::query()->where('slug', 'secondary')->value('id')
             : null;
 
-        return view('dashboard', [
-            'adminDashboard' => [
-                ...$dashboard,
-                'totalStudents' => Student::query()->count(),
-                'preparatoryStudents' => $preparatoryServiceId === null
-                    ? 0
-                    : Student::query()->whereHas(
-                        'grade',
-                        fn ($query) => $query->where('service_id', $preparatoryServiceId)
-                    )->count(),
-                'secondaryStudents' => $secondaryServiceId === null
-                    ? 0
-                    : Student::query()->whereHas(
-                        'grade',
-                        fn ($query) => $query->where('service_id', $secondaryServiceId)
-                    )->count(),
-                'totalServants' => (clone $servantQuery)->count(),
-                'preparatoryServants' => $preparatoryServiceId === null
-                    ? 0
-                    : (clone $servantQuery)->whereHas(
-                        'services',
-                        fn ($query) => $query->whereKey($preparatoryServiceId)
-                    )->count(),
-                'secondaryServants' => $secondaryServiceId === null
-                    ? 0
-                    : (clone $servantQuery)->whereHas(
-                        'services',
-                        fn ($query) => $query->whereKey($secondaryServiceId)
-                    )->count(),
-                'dualServiceServants' => $preparatoryServiceId === null || $secondaryServiceId === null
-                    ? 0
-                    : (clone $servantQuery)
-                        ->whereHas('services', fn ($query) => $query->whereKey($preparatoryServiceId))
-                        ->whereHas('services', fn ($query) => $query->whereKey($secondaryServiceId))
-                        ->count(),
-                'totalActiveAccounts' => User::query()
-                    ->where('is_active', true)
+        return [
+            ...$sharedDashboard,
+            'totalStudents' => Student::query()->count(),
+            'preparatoryStudents' => $preparatoryServiceId === null
+                ? 0
+                : Student::query()->whereHas(
+                    'grade',
+                    fn ($query) => $query->where('service_id', $preparatoryServiceId)
+                )->count(),
+            'secondaryStudents' => $secondaryServiceId === null
+                ? 0
+                : Student::query()->whereHas(
+                    'grade',
+                    fn ($query) => $query->where('service_id', $secondaryServiceId)
+                )->count(),
+            'totalServants' => (clone $servantQuery)->count(),
+            'preparatoryServants' => $preparatoryServiceId === null
+                ? 0
+                : (clone $servantQuery)->whereHas(
+                    'services',
+                    fn ($query) => $query->whereKey($preparatoryServiceId)
+                )->count(),
+            'secondaryServants' => $secondaryServiceId === null
+                ? 0
+                : (clone $servantQuery)->whereHas(
+                    'services',
+                    fn ($query) => $query->whereKey($secondaryServiceId)
+                )->count(),
+            'dualServiceServants' => $preparatoryServiceId === null || $secondaryServiceId === null
+                ? 0
+                : (clone $servantQuery)
+                    ->whereHas('services', fn ($query) => $query->whereKey($preparatoryServiceId))
+                    ->whereHas('services', fn ($query) => $query->whereKey($secondaryServiceId))
                     ->count(),
-                'studentsByService' => $studentsByService,
-                'studentsByGrade' => $studentsByGrade,
-            ],
-        ]);
+            'totalActiveAccounts' => User::query()
+                ->where('is_active', true)
+                ->count(),
+            'studentsByGrade' => $sharedDashboard['studentsByGrade'],
+        ];
     }
 }
