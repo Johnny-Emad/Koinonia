@@ -4,12 +4,18 @@
 
     <header class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <h1 class="text-2xl font-bold text-text-primary">سجل الحضور</h1>
-        <a href="{{ route('admin.attendance.create') }}"
-            class="inline-flex items-center justify-center rounded-lg bg-brand-800 px-4 py-2
-                   text-sm font-semibold text-white shadow-brand transition
-                   hover:bg-brand-700 active:scale-[0.98]">
-            تسجيل حضور جديد
-        </a>
+        @if ($canRecordAttendance)
+            <a href="{{ route('admin.attendance.create', ['week_start' => $weekStart->toDateString()]) }}"
+                class="inline-flex items-center justify-center rounded-lg bg-brand-800 px-4 py-2
+                       text-sm font-semibold text-white shadow-brand transition
+                       hover:bg-brand-700 active:scale-[0.98]">
+                تسجيل حضور جديد
+            </a>
+        @else
+            <p class="rounded-lg bg-amber-50 px-4 py-2 text-sm text-amber-800">
+                يمكن للخدام تسجيل الحضور يوم الجمعة فقط.
+            </p>
+        @endif
     </header>
 
     @include('admin.students._feedback')
@@ -57,9 +63,9 @@
             </select>
         </div>
         <div>
-            <label for="attendance_date" class="mb-1 block text-sm font-medium text-text-secondary">التاريخ</label>
-            <input id="attendance_date" name="attendance_date" type="date"
-                value="{{ $filters['attendance_date'] ?? '' }}"
+            <label for="week_start" class="mb-1 block text-sm font-medium text-text-secondary">أسبوع الحضور (السبت)</label>
+            <input id="week_start" name="week_start" type="date"
+                value="{{ $weekStart->toDateString() }}"
                 class="block w-full rounded-lg border border-border bg-white px-3.5 py-2.5 text-sm
                        shadow-sm focus:border-brand-600 focus:ring-2 focus:ring-brand-200 focus:outline-none">
         </div>
@@ -77,11 +83,17 @@
         </div>
     </form>
 
+    <p class="mt-4 text-sm text-text-muted">
+        الأسبوع المحدد: السبت <bdi dir="ltr">{{ $weekStart->toDateString() }}</bdi>
+        إلى الجمعة <bdi dir="ltr">{{ $weekEnd->toDateString() }}</bdi>
+    </p>
+
     <div dir="ltr" class="mt-6 overflow-x-auto rounded-xl bg-white shadow-sm">
         <table dir="rtl" class="min-w-full divide-y divide-border text-start text-sm">
             <thead class="bg-parchment-50 text-xs font-semibold tracking-wide text-text-muted">
                 <tr>
-                    <th scope="col" class="px-6 py-3">التاريخ</th>
+                    <th scope="col" class="px-6 py-3">أسبوع الحضور</th>
+                    <th scope="col" class="px-6 py-3">تاريخ التسجيل</th>
                     <th scope="col" class="px-6 py-3">الخدمة</th>
                     <th scope="col" class="px-6 py-3">الصف</th>
                     <th scope="col" class="px-6 py-3">المخدوم</th>
@@ -93,6 +105,9 @@
             <tbody class="divide-y divide-border">
                 @forelse ($attendances as $attendance)
                     <tr class="transition hover:bg-brand-50/40">
+                        <td dir="ltr" class="whitespace-nowrap px-6 py-4 text-start text-text-muted">
+                            {{ $attendance->week_start->format('Y-m-d') }} — {{ $attendance->week_start->copy()->addDays(6)->format('Y-m-d') }}
+                        </td>
                         <td dir="ltr" class="whitespace-nowrap px-6 py-4 text-start text-text-muted">
                             {{ $attendance->attendance_date->format('Y-m-d') }}
                         </td>
@@ -124,7 +139,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="7" class="px-6 py-10 text-center text-text-muted">مفيش سجلات حضور متاحة لعرضها.</td>
+                        <td colspan="8" class="px-6 py-10 text-center text-text-muted">مفيش سجلات حضور متاحة لهذا الأسبوع.</td>
                     </tr>
                 @endforelse
             </tbody>

@@ -5,6 +5,8 @@ namespace App\Http\Requests;
 use App\Models\Grade;
 use App\Models\Service;
 use App\Models\Student;
+use App\Support\AttendanceWeek;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -78,7 +80,7 @@ class StoreAttendanceRequest extends FormRequest
         return [
             'service_id' => ['required', 'integer', 'exists:services,id'],
             'grade_id' => ['required', 'integer', $gradeRule],
-            'attendance_date' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'week_start' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
             'attendance' => ['required', 'array', 'min:1'],
             'attendance.*.student_id' => ['required', 'integer', 'distinct', 'exists:students,id'],
             'attendance.*.status' => ['required', Rule::in(['present', 'absent'])],
@@ -94,6 +96,24 @@ class StoreAttendanceRequest extends FormRequest
             function (Validator $validator): void {
                 if ($validator->errors()->isNotEmpty()) {
                     return;
+                }
+
+                $weekStart = CarbonImmutable::parse($this->input('week_start'));
+
+                if ($weekStart->dayOfWeekIso !== 6) {
+                    $validator->errors()->add('week_start', 'يجب اختيار يوم السبت كبداية لأسبوع الحضور.');
+                }
+
+                $user = $this->user();
+
+                if (! $user->isAdmin()) {
+                    if (today()->dayOfWeekIso !== 5) {
+                        $validator->errors()->add('week_start', 'يمكن للخدام تسجيل الحضور يوم الجمعة فقط.');
+                    }
+
+                    if (! $weekStart->isSameDay(AttendanceWeek::currentStart())) {
+                        $validator->errors()->add('week_start', 'يمكن للخدام تسجيل الحضور للأسبوع الحالي فقط.');
+                    }
                 }
 
                 $studentIds = collect($this->input('attendance'))
@@ -122,7 +142,8 @@ class StoreAttendanceRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'attendance_date.before_or_equal' => 'لا يمكن تسجيل الحضور بتاريخ مستقبلي.',
+            'week_start.before_or_equal' => 'لا يمكن تسجيل الحضور لأسبوع مستقبلي.',
+            'week_start.date_format' => 'يجب إدخال تاريخ صحيح لبداية أسبوع الحضور.',
             'attendance.*.student_id.distinct' => 'لا يمكن إضافة المخدوم أكثر من مرة في السجل نفسه.',
             'attendance.*.status.in' => 'يجب أن تكون حالة الحضور حاضرًا أو غائبًا.',
         ];

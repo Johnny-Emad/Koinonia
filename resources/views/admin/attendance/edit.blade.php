@@ -7,7 +7,7 @@
             <a href="{{ route('admin.attendance.index', [
                 'service_id'      => $attendance->student->grade->service_id,
                 'grade_id'        => $attendance->student->grade_id,
-                'attendance_date' => $attendance->attendance_date->toDateString(),
+                'week_start'      => $attendance->week_start->toDateString(),
             ]) }}" class="text-sm font-medium text-brand-700 transition hover:text-brand-900">
                 العودة إلى سجل الحضور
             </a>
@@ -41,7 +41,13 @@
                     </dd>
                 </div>
                 <div>
-                    <dt class="text-sm font-medium text-text-muted">التاريخ</dt>
+                    <dt class="text-sm font-medium text-text-muted">أسبوع الحضور (السبت إلى الجمعة)</dt>
+                    <dd dir="ltr" class="mt-1 text-start font-semibold text-text-primary">
+                        {{ $attendance->week_start->format('Y-m-d') }} — {{ $attendance->week_start->copy()->addDays(6)->format('Y-m-d') }}
+                    </dd>
+                </div>
+                <div>
+                    <dt class="text-sm font-medium text-text-muted">تاريخ التسجيل الأصلي</dt>
                     <dd dir="ltr" class="mt-1 text-start font-semibold text-text-primary">
                         {{ $attendance->attendance_date->format('Y-m-d') }}
                     </dd>

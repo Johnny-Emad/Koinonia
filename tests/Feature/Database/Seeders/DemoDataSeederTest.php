@@ -95,7 +95,7 @@ class DemoDataSeederTest extends TestCase
                     ->where('services.id', $attendance->student->grade->service_id)
                     ->exists(),
             );
-            $attendanceKeys[] = $attendance->student_id.'-'.$attendance->attendance_date->toDateString();
+            $attendanceKeys[] = $attendance->student_id.'-'.$attendance->week_start->toDateString();
         }
 
         $this->assertCount(count($attendanceKeys), array_unique($attendanceKeys));

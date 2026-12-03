@@ -10,6 +10,8 @@ use App\Models\Grade;
 use App\Models\Service;
 use App\Models\Student;
 use App\Models\User;
+use App\Support\AttendanceWeek;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -36,8 +38,11 @@ class AttendanceController extends Controller
             'search' => ['nullable', 'string', 'max:255'],
             'service_id' => ['nullable', 'integer', 'exists:services,id'],
             'grade_id' => ['nullable', 'integer', $gradeRule],
-            'attendance_date' => ['nullable', 'date_format:Y-m-d'],
+            'week_start' => ['nullable', 'date_format:Y-m-d'],
         ]);
+        $weekStart = AttendanceWeek::startFrom($filters['week_start'] ?? today());
+        $weekEnd = AttendanceWeek::endFromStart($weekStart);
+        $filters['week_start'] = $weekStart->toDateString();
         $serviceIds = $user->accessibleServiceIds();
 
         $attendancesQuery = Attendance::query()
@@ -46,12 +51,9 @@ class AttendanceController extends Controller
                 'student.grade',
                 fn ($query) => $query->whereIn('service_id', $serviceIds)
             )
-            ->orderByDesc('attendance_date')
-            ->orderBy('student_id');
-
-        if (! empty($filters['attendance_date'])) {
-            $attendancesQuery->whereDate('attendance_date', $filters['attendance_date']);
-        }
+            ->whereDate('week_start', $weekStart->toDateString())
+            ->orderBy('student_id')
+            ->orderByDesc('id');
 
         if (! empty($filters['service_id'])) {
             $attendancesQuery->whereHas(
@@ -88,14 +90,23 @@ class AttendanceController extends Controller
             'services' => Service::query()->whereIn('id', $serviceIds)->orderBy('name')->get(),
             'grades' => $gradesQuery->get(),
             'filters' => $filters,
+            'weekStart' => $weekStart,
+            'weekEnd' => $weekEnd,
+            'canRecordAttendance' => $user->isAdmin() || today()->dayOfWeekIso === 5,
         ]);
     }
 
-    public function create(Request $request): View
+    public function create(Request $request): View|RedirectResponse
     {
         $user = $request->user();
         $this->authorizeServiceFilter($user, $request->input('service_id'));
         $this->authorizeGradeFilter($user, $request->input('grade_id'));
+
+        if (! $user->isAdmin() && today()->dayOfWeekIso !== 5) {
+            return redirect()
+                ->route('admin.attendance.index')
+                ->withErrors(['week_start' => 'يمكن للخدام تسجيل الحضور يوم الجمعة فقط.']);
+        }
 
         $gradeRule = Rule::exists('grades', 'id');
 
@@ -107,11 +118,20 @@ class AttendanceController extends Controller
         $filters = $request->validate([
             'service_id' => ['nullable', 'required_with:grade_id', 'integer', 'exists:services,id'],
             'grade_id' => ['nullable', 'integer', $gradeRule],
-            'attendance_date' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'week_start' => ['nullable', 'date_format:Y-m-d'],
         ]);
         $serviceIds = $user->accessibleServiceIds();
 
-        $attendanceDate = $filters['attendance_date'] ?? today()->toDateString();
+        $weekStart = AttendanceWeek::startFrom($filters['week_start'] ?? today());
+
+        if (! $user->isAdmin() && ! $weekStart->isSameDay(AttendanceWeek::currentStart())) {
+            return redirect()
+                ->route('admin.attendance.index')
+                ->withErrors(['week_start' => 'يمكن للخدام تسجيل الحضور للأسبوع الحالي فقط.']);
+        }
+
+        $weekEnd = AttendanceWeek::endFromStart($weekStart);
+        $filters['week_start'] = $weekStart->toDateString();
         $grade = null;
         $students = collect();
         $existingAttendances = collect();
@@ -124,7 +144,7 @@ class AttendanceController extends Controller
 
             $existingAttendances = Attendance::query()
                 ->with('student')
-                ->whereDate('attendance_date', $attendanceDate)
+                ->whereDate('week_start', $weekStart->toDateString())
                 ->whereHas(
                     'student',
                     fn ($query) => $query->where('grade_id', $grade->id)
@@ -154,7 +174,8 @@ class AttendanceController extends Controller
             'grade' => $grade,
             'students' => $students,
             'existingAttendances' => $existingAttendances,
-            'attendanceDate' => $attendanceDate,
+            'weekStart' => $weekStart,
+            'weekEnd' => $weekEnd,
             'filters' => $filters,
         ]);
     }
@@ -166,60 +187,81 @@ class AttendanceController extends Controller
             ->pluck('student_id')
             ->map(fn (int|string $studentId): int => (int) $studentId);
 
-        DB::transaction(function () use ($request, $validated, $studentIds): void {
-            Grade::query()
-                ->whereKey($validated['grade_id'])
-                ->where('service_id', $validated['service_id'])
-                ->lockForUpdate()
-                ->firstOrFail();
+        try {
+            DB::transaction(function () use ($request, $validated, $studentIds): void {
+                Grade::query()
+                    ->whereKey($validated['grade_id'])
+                    ->where('service_id', $validated['service_id'])
+                    ->lockForUpdate()
+                    ->firstOrFail();
 
-            $eligibleStudentIds = Student::query()
-                ->whereIn('id', $studentIds)
-                ->where('grade_id', $validated['grade_id'])
-                ->lockForUpdate()
-                ->pluck('id')
-                ->map(fn (int $studentId): int => $studentId);
+                $eligibleStudentIds = Student::query()
+                    ->whereIn('id', $studentIds)
+                    ->where('grade_id', $validated['grade_id'])
+                    ->lockForUpdate()
+                    ->pluck('id')
+                    ->map(fn (int $studentId): int => $studentId);
 
-            if ($studentIds->diff($eligibleStudentIds)->isNotEmpty()) {
-                throw ValidationException::withMessages([
-                    'attendance' => 'يجب أن يكون جميع المخدومين المختارين غير محذوفين ومنتمين إلى الصف المحدد.',
-                ]);
-            }
+                if ($studentIds->diff($eligibleStudentIds)->isNotEmpty()) {
+                    throw ValidationException::withMessages([
+                        'attendance' => 'يجب أن يكون جميع المخدومين المختارين غير محذوفين ومنتمين إلى الصف المحدد.',
+                    ]);
+                }
 
-            $existingStudentIds = Attendance::query()
-                ->whereDate('attendance_date', $validated['attendance_date'])
-                ->whereIn('student_id', $studentIds)
-                ->pluck('student_id');
+                $existingStudentIds = Attendance::query()
+                    ->whereDate('week_start', $validated['week_start'])
+                    ->whereIn('student_id', $studentIds)
+                    ->pluck('student_id');
 
-            if ($existingStudentIds->isNotEmpty()) {
-                throw ValidationException::withMessages([
-                    'attendance' => 'تم تسجيل حضور بعض المخدومين بالفعل في هذا التاريخ. راجع السجلات الحالية.',
-                ]);
-            }
+                if ($existingStudentIds->isNotEmpty()) {
+                    throw ValidationException::withMessages([
+                        'attendance' => 'تم تسجيل حضور بعض المخدومين بالفعل لهذا الأسبوع. راجع السجلات الحالية.',
+                    ]);
+                }
 
-            foreach ($validated['attendance'] as $entry) {
-                Attendance::create([
-                    'student_id' => $entry['student_id'],
-                    'attendance_date' => $validated['attendance_date'],
-                    'status' => $entry['status'],
-                    'recorded_by' => $request->user()->id,
-                ]);
-            }
-        });
+                foreach ($validated['attendance'] as $entry) {
+                    Attendance::create([
+                        'student_id' => $entry['student_id'],
+                        'attendance_date' => AttendanceWeek::endFromStart($validated['week_start'])->toDateString(),
+                        'week_start' => $validated['week_start'],
+                        'status' => $entry['status'],
+                        'recorded_by' => $request->user()->id,
+                    ]);
+                }
+            });
+        } catch (UniqueConstraintViolationException) {
+            throw ValidationException::withMessages([
+                'attendance' => 'تم تسجيل حضور بعض المخدومين لهذا الأسبوع بالفعل. راجع السجلات الحالية.',
+            ]);
+        }
 
         return redirect()
             ->route('admin.attendance.create', [
                 'service_id' => $validated['service_id'],
                 'grade_id' => $validated['grade_id'],
-                'attendance_date' => $validated['attendance_date'],
+                'week_start' => $validated['week_start'],
             ])
             ->with('success', 'تم تسجيل الحضور بنجاح.');
     }
 
-    public function edit(Request $request, Attendance $attendance): View
+    public function edit(Request $request, Attendance $attendance): View|RedirectResponse
     {
         $attendance->loadMissing('student.grade');
-        abort_unless($request->user()->hasServiceAccess($attendance->student->grade->service_id), 403);
+        $user = $request->user();
+        abort_unless($user->hasServiceAccess($attendance->student->grade->service_id), 403);
+
+        if (! $user->isAdmin() && today()->dayOfWeekIso !== 5) {
+            return redirect()
+                ->route('admin.attendance.index')
+                ->withErrors(['status' => 'يمكن للخدام تعديل الحضور يوم الجمعة فقط.']);
+        }
+
+        if (! $user->isAdmin() && ! $attendance->week_start->isSameDay(AttendanceWeek::currentStart())) {
+            return redirect()
+                ->route('admin.attendance.index')
+                ->withErrors(['status' => 'يمكن للخدام تعديل حضور الأسبوع الحالي فقط.']);
+        }
+
         $attendance->load(['student.grade.service', 'recordedBy']);
 
         return view('admin.attendance.edit', [
@@ -239,7 +281,7 @@ class AttendanceController extends Controller
             ->route('admin.attendance.index', [
                 'service_id' => $attendance->student->grade->service_id,
                 'grade_id' => $attendance->student->grade_id,
-                'attendance_date' => $attendance->attendance_date->toDateString(),
+                'week_start' => $attendance->week_start->toDateString(),
             ])
             ->with('success', 'تم تحديث سجل الحضور بنجاح.');
     }

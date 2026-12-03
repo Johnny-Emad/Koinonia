@@ -6,6 +6,7 @@ use App\Models\Attendance;
 use App\Models\Service;
 use App\Models\Student;
 use App\Models\User;
+use App\Support\AttendanceWeek;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -16,10 +17,8 @@ class DashboardController extends Controller
         $user = $request->user();
         $serviceIds = $user->accessibleServiceIds();
 
-        $today = today();
-        $todayDate = $today->toDateString();
-        $tomorrowDate = $today->copy()->addDay()->toDateString();
-        $weekStartDate = $today->copy()->subDays(6)->toDateString();
+        $weekStart = AttendanceWeek::currentStart();
+        $recentWeeksStart = $weekStart->subWeeks(5);
 
         $studentsByService = Student::query()
             ->join('grades', 'students.grade_id', '=', 'grades.id')
@@ -59,13 +58,12 @@ class DashboardController extends Controller
                 'studentCount' => (int) $student->student_count,
             ]);
 
-        $todayAttendanceCounts = Attendance::query()
+        $currentWeekAttendanceCounts = Attendance::query()
             ->whereHas(
                 'student.grade',
                 fn ($query) => $query->whereIn('service_id', $serviceIds)
             )
-            ->where('attendance_date', '>=', $todayDate)
-            ->where('attendance_date', '<', $tomorrowDate)
+            ->whereDate('week_start', $weekStart->toDateString())
             ->whereIn('status', ['present', 'absent'])
             ->select('status')
             ->selectRaw('COUNT(*) as attendance_count')
@@ -75,21 +73,22 @@ class DashboardController extends Controller
                 $attendance->status => (int) $attendance->attendance_count,
             ]);
 
-        $recentAttendanceSummary = Attendance::query()
+        $recentWeeklyAttendanceSummary = Attendance::query()
             ->whereHas(
                 'student.grade',
                 fn ($query) => $query->whereIn('service_id', $serviceIds)
             )
-            ->where('attendance_date', '>=', $weekStartDate)
-            ->where('attendance_date', '<', $tomorrowDate)
-            ->select('attendance_date', 'status')
+            ->whereDate('week_start', '>=', $recentWeeksStart->toDateString())
+            ->whereDate('week_start', '<=', $weekStart->toDateString())
+            ->select('week_start', 'status')
             ->selectRaw('COUNT(*) as attendance_count')
-            ->groupBy('attendance_date', 'status')
-            ->orderBy('attendance_date')
+            ->groupBy('week_start', 'status')
+            ->orderBy('week_start')
             ->orderBy('status')
             ->get()
             ->map(static fn (Attendance $attendance): array => [
-                'date' => $attendance->attendance_date->toDateString(),
+                'weekStart' => $attendance->week_start->toDateString(),
+                'weekEnd' => AttendanceWeek::endFromStart($attendance->week_start)->toDateString(),
                 'status' => $attendance->status,
                 'count' => (int) $attendance->attendance_count,
             ]);
@@ -99,11 +98,11 @@ class DashboardController extends Controller
                 ->whereHas('grade', fn ($query) => $query->whereIn('service_id', $serviceIds))
                 ->count(),
             'studentsByService' => $studentsByService,
-            'todayAttendance' => [
-                'present' => $todayAttendanceCounts->get('present', 0),
-                'absent' => $todayAttendanceCounts->get('absent', 0),
+            'currentWeekAttendance' => [
+                'present' => $currentWeekAttendanceCounts->get('present', 0),
+                'absent' => $currentWeekAttendanceCounts->get('absent', 0),
             ],
-            'recentAttendanceSummary' => $recentAttendanceSummary,
+            'recentWeeklyAttendanceSummary' => $recentWeeklyAttendanceSummary,
         ];
 
         if (! $user->isAdmin()) {

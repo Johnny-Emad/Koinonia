@@ -51,9 +51,9 @@
             </select>
         </div>
         <div>
-            <label for="attendance_date" class="mb-1 block text-sm font-medium text-text-secondary">التاريخ</label>
-            <input id="attendance_date" name="attendance_date" type="date" required
-                max="{{ today()->toDateString() }}" value="{{ $attendanceDate }}"
+            <label for="week_start" class="mb-1 block text-sm font-medium text-text-secondary">أسبوع الحضور (يبدأ السبت)</label>
+            <input id="week_start" name="week_start" type="date" required
+                max="{{ today()->toDateString() }}" value="{{ $weekStart->toDateString() }}"
                 class="block w-full rounded-lg border border-border bg-white px-3.5 py-2.5 text-sm
                        shadow-sm focus:border-brand-600 focus:ring-2 focus:ring-brand-200 focus:outline-none">
         </div>
@@ -66,10 +66,14 @@
         </div>
     </form>
 
+    <p class="mt-4 text-sm text-text-muted">
+        أسبوع الحضور من السبت <bdi dir="ltr">{{ $weekStart->toDateString() }}</bdi>
+        إلى الجمعة <bdi dir="ltr">{{ $weekEnd->toDateString() }}</bdi>
+    </p>
+
     @if ($grade)
         <section class="mt-6 rounded-xl bg-white p-5 shadow-sm">
             <h2 class="font-semibold text-text-primary">{{ __($grade->service->name) }} — {{ $grade->name }}</h2>
-            <p class="mt-1 text-sm text-text-muted">تاريخ الحضور: <bdi dir="ltr">{{ $attendanceDate }}</bdi></p>
         </section>
 
         @if ($existingAttendances->isNotEmpty())
@@ -109,7 +113,7 @@
                 @csrf
                 <input type="hidden" name="service_id" value="{{ $grade->service_id }}">
                 <input type="hidden" name="grade_id" value="{{ $grade->id }}">
-                <input type="hidden" name="attendance_date" value="{{ $attendanceDate }}">
+                <input type="hidden" name="week_start" value="{{ $weekStart->toDateString() }}">
 
                 <h2 class="font-semibold text-text-primary">المخدومون غير المسجلين</h2>
                 <p class="mt-1 text-sm text-text-muted">اختر حاضرًا أو غائبًا لكل مخدوم قبل الحفظ.</p>
@@ -147,7 +151,7 @@
             <p class="mt-5 rounded-xl bg-white p-6 text-center text-text-muted">مفيش مخدومين في الصف ده.</p>
         @else
             <p class="mt-5 rounded-xl bg-white p-6 text-center text-text-muted">
-                تم تسجيل حضور جميع المخدومين لهذا التاريخ.
+                تم تسجيل حضور جميع المخدومين لهذا الأسبوع.
             </p>
         @endif
     @endif

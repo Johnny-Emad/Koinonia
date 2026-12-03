@@ -9,6 +9,7 @@ use App\Models\Student;
 use App\Models\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
@@ -25,6 +26,7 @@ class AttendanceManagementTest extends TestCase
 
     public function test_admin_can_view_attendance_history_taking_and_edit_pages(): void
     {
+        $this->travelTo('2026-12-02 12:00:00');
         $admin = $this->createAdmin();
         $grade = $this->createGrade('Preparatory Service', 'preparatory', 'First Grade');
         $student = Student::factory()->create(['grade_id' => $grade->id, 'full_name' => 'Attendance Student']);
@@ -42,7 +44,8 @@ class AttendanceManagementTest extends TestCase
 
         $this->get(route('admin.attendance.create'))
             ->assertOk()
-            ->assertSee('attendance_date');
+            ->assertSee('week_start')
+            ->assertSeeText('2026-12-04');
 
         $this->get(route('admin.attendance.edit', $attendance))
             ->assertOk()
@@ -74,7 +77,7 @@ class AttendanceManagementTest extends TestCase
             ->assertRedirect(route('admin.attendance.create', [
                 'service_id' => $grade->service_id,
                 'grade_id' => $grade->id,
-                'attendance_date' => '2026-12-01',
+                'week_start' => '2026-11-28',
             ]))
             ->assertSessionHas('success');
 
@@ -89,8 +92,12 @@ class AttendanceManagementTest extends TestCase
             'recorded_by' => $admin->id,
         ]);
         $this->assertSame(
-            '2026-12-01',
+            '2026-12-04',
             Attendance::query()->where('student_id', $presentStudent->id)->firstOrFail()->attendance_date->toDateString()
+        );
+        $this->assertSame(
+            '2026-11-28',
+            Attendance::query()->where('student_id', $presentStudent->id)->firstOrFail()->week_start->toDateString()
         );
     }
 
@@ -105,7 +112,7 @@ class AttendanceManagementTest extends TestCase
         ]);
         Attendance::create([
             'student_id' => $student->id,
-            'attendance_date' => '2026-12-01',
+            'attendance_date' => '2026-12-04',
             'status' => 'absent',
             'recorded_by' => $admin->id,
         ]);
@@ -114,7 +121,7 @@ class AttendanceManagementTest extends TestCase
             ->get(route('admin.attendance.create', [
                 'service_id' => $grade->service_id,
                 'grade_id' => $grade->id,
-                'attendance_date' => '2026-12-01',
+                'week_start' => '2026-11-28',
             ]))
             ->assertOk()
             ->assertSeeText('Previously Marked')
@@ -134,13 +141,14 @@ class AttendanceManagementTest extends TestCase
 
     public function test_admin_can_update_an_existing_attendance_record(): void
     {
+        $this->travelTo('2026-12-03 12:00:00');
         $admin = $this->createAdmin();
         $recorder = $this->createAdmin();
         $grade = $this->createGrade('Preparatory Service', 'preparatory', 'First Grade');
         $student = Student::factory()->create(['grade_id' => $grade->id]);
         $attendance = Attendance::create([
             'student_id' => $student->id,
-            'attendance_date' => '2026-12-01',
+            'attendance_date' => '2026-11-20',
             'status' => 'absent',
             'recorded_by' => $recorder->id,
         ]);
@@ -150,7 +158,7 @@ class AttendanceManagementTest extends TestCase
             ->assertRedirect(route('admin.attendance.index', [
                 'service_id' => $grade->service_id,
                 'grade_id' => $grade->id,
-                'attendance_date' => '2026-12-01',
+                'week_start' => '2026-11-14',
             ]))
             ->assertSessionHas('success');
 
@@ -211,7 +219,7 @@ class AttendanceManagementTest extends TestCase
         $this->get(route('admin.attendance.create', [
             'service_id' => $grade->service_id,
             'grade_id' => $grade->id,
-            'attendance_date' => '2026-12-01',
+            'week_start' => '2026-11-28',
         ]))
             ->assertOk()
             ->assertSeeText('Previously Inactive')
@@ -248,7 +256,7 @@ class AttendanceManagementTest extends TestCase
         $this->assertDatabaseCount('attendances', 0);
     }
 
-    public function test_invalid_date_formats_and_future_dates_are_rejected(): void
+    public function test_invalid_week_dates_and_future_weeks_are_rejected(): void
     {
         $this->travelTo('2026-12-02 12:00:00');
         $admin = $this->createAdmin();
@@ -260,36 +268,177 @@ class AttendanceManagementTest extends TestCase
         );
 
         $this->actingAs($admin)
-            ->post(route('admin.attendance.store'), array_merge($payload, ['attendance_date' => 'not-a-date']))
-            ->assertSessionHasErrors('attendance_date');
+            ->post(route('admin.attendance.store'), array_merge($payload, ['week_start' => 'not-a-date']))
+            ->assertSessionHasErrors('week_start');
 
-        $this->post(route('admin.attendance.store'), array_merge($payload, ['attendance_date' => '2026-12-03']))
-            ->assertSessionHasErrors('attendance_date');
+        $this->post(route('admin.attendance.store'), array_merge($payload, ['week_start' => '2026-12-01']))
+            ->assertSessionHasErrors('week_start');
+
+        $this->post(route('admin.attendance.store'), array_merge($payload, ['week_start' => '2026-12-05']))
+            ->assertSessionHasErrors('week_start');
 
         $this->assertDatabaseCount('attendances', 0);
     }
 
-    public function test_database_rejects_duplicate_student_and_date_records(): void
+    public function test_database_rejects_duplicate_student_and_week_records(): void
     {
         $admin = $this->createAdmin();
         $grade = $this->createGrade('Preparatory Service', 'preparatory', 'First Grade');
         $student = Student::factory()->create(['grade_id' => $grade->id]);
         $attributes = [
             'student_id' => $student->id,
-            'attendance_date' => '2026-12-01',
+            'attendance_date' => '2026-12-03',
             'status' => 'present',
             'recorded_by' => $admin->id,
         ];
-        Attendance::create($attributes);
+        Attendance::create([
+            ...$attributes,
+            'attendance_date' => '2026-12-04',
+        ]);
 
         $this->expectException(QueryException::class);
 
         Attendance::create($attributes);
     }
 
+    public static function weekdays(): array
+    {
+        return [
+            'Saturday' => ['2026-11-28'],
+            'Sunday' => ['2026-11-29'],
+            'Monday' => ['2026-11-30'],
+            'Tuesday' => ['2026-12-01'],
+            'Wednesday' => ['2026-12-02'],
+            'Thursday' => ['2026-12-03'],
+            'Friday' => ['2026-12-04'],
+        ];
+    }
+
+    #[DataProvider('weekdays')]
+    public function test_admin_can_record_attendance_on_every_day(string $date): void
+    {
+        $this->travelTo($date.' 12:00:00');
+        $admin = $this->createAdmin();
+        $grade = $this->createGrade('Preparatory Service', 'preparatory', 'First Grade');
+        $student = Student::factory()->create(['grade_id' => $grade->id]);
+
+        $this->actingAs($admin)
+            ->post(route('admin.attendance.store'), $this->attendancePayload(
+                $grade,
+                [['student_id' => $student->id, 'status' => 'present']]
+            ))
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $attendance = Attendance::query()->where('student_id', $student->id)->firstOrFail();
+        $this->assertSame('2026-11-28', $attendance->week_start->toDateString());
+        $this->assertSame('present', $attendance->status);
+    }
+
+    public static function nonFridayDates(): array
+    {
+        return [
+            'Saturday' => ['2026-11-28'],
+            'Sunday' => ['2026-11-29'],
+            'Monday' => ['2026-11-30'],
+            'Tuesday' => ['2026-12-01'],
+            'Wednesday' => ['2026-12-02'],
+            'Thursday' => ['2026-12-03'],
+        ];
+    }
+
+    #[DataProvider('nonFridayDates')]
+    public function test_servant_cannot_record_attendance_outside_friday(string $date): void
+    {
+        $this->travelTo($date.' 12:00:00');
+        $servant = User::factory()->create();
+        $servant->assignRole($this->createRole('Servant'));
+        $grade = $this->createGrade('Preparatory Service', 'preparatory', 'First Grade');
+        $servant->services()->attach($grade->service_id);
+        $student = Student::factory()->create(['grade_id' => $grade->id]);
+
+        $this->actingAs($servant)
+            ->post(route('admin.attendance.store'), $this->attendancePayload(
+                $grade,
+                [['student_id' => $student->id, 'status' => 'present']]
+            ))
+            ->assertSessionHasErrors([
+                'week_start' => 'يمكن للخدام تسجيل الحضور يوم الجمعة فقط.',
+            ]);
+
+        $this->assertDatabaseCount('attendances', 0);
+    }
+
+    public function test_servant_is_told_to_return_on_friday_when_opening_the_recording_form(): void
+    {
+        $this->travelTo('2026-12-03 12:00:00');
+        $servant = User::factory()->create();
+        $servant->assignRole($this->createRole('Servant'));
+        $grade = $this->createGrade('Preparatory Service', 'preparatory', 'First Grade');
+        $servant->services()->attach($grade->service_id);
+
+        $this->actingAs($servant)
+            ->get(route('admin.attendance.create'))
+            ->assertRedirect(route('admin.attendance.index'))
+            ->assertSessionHasErrors([
+                'week_start' => 'يمكن للخدام تسجيل الحضور يوم الجمعة فقط.',
+            ]);
+    }
+
+    public function test_admin_can_record_attendance_for_a_previous_week(): void
+    {
+        $this->travelTo('2026-12-03 12:00:00');
+        $admin = $this->createAdmin();
+        $grade = $this->createGrade('Preparatory Service', 'preparatory', 'First Grade');
+        $student = Student::factory()->create(['grade_id' => $grade->id]);
+        $payload = $this->attendancePayload(
+            $grade,
+            [['student_id' => $student->id, 'status' => 'absent']]
+        );
+        $payload['week_start'] = '2026-11-21';
+
+        $this->actingAs($admin)
+            ->post(route('admin.attendance.store'), $payload)
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $attendance = Attendance::query()->where('student_id', $student->id)->firstOrFail();
+        $this->assertSame('2026-11-27', $attendance->attendance_date->toDateString());
+        $this->assertSame('2026-11-21', $attendance->week_start->toDateString());
+        $this->assertSame('absent', $attendance->status);
+    }
+
+    public function test_servant_cannot_update_attendance_outside_friday(): void
+    {
+        $this->travelTo('2026-12-03 12:00:00');
+        $admin = $this->createAdmin();
+        $grade = $this->createGrade('Preparatory Service', 'preparatory', 'First Grade');
+        $student = Student::factory()->create(['grade_id' => $grade->id]);
+        $attendance = Attendance::create([
+            'student_id' => $student->id,
+            'attendance_date' => '2026-12-04',
+            'status' => 'absent',
+            'recorded_by' => $admin->id,
+        ]);
+        $servant = User::factory()->create();
+        $servant->assignRole($this->createRole('Servant'));
+        $servant->services()->attach($grade->service_id);
+
+        $this->actingAs($servant)
+            ->put(route('admin.attendance.update', $attendance), ['status' => 'present'])
+            ->assertSessionHasErrors([
+                'status' => 'يمكن للخدام تعديل الحضور يوم الجمعة فقط.',
+            ]);
+
+        $this->assertDatabaseHas('attendances', [
+            'id' => $attendance->id,
+            'status' => 'absent',
+        ]);
+    }
+
     public function test_guests_are_redirected_and_assigned_servants_can_manage_attendance(): void
     {
-        $this->travelTo('2026-12-02 12:00:00');
+        $this->travelTo('2026-12-04 12:00:00');
         $grade = $this->createGrade('Preparatory Service', 'preparatory', 'First Grade');
         $student = Student::factory()->create(['grade_id' => $grade->id]);
         $newStudent = Student::factory()->create([
@@ -440,7 +589,7 @@ class AttendanceManagementTest extends TestCase
         return [
             'service_id' => $grade->service_id,
             'grade_id' => $grade->id,
-            'attendance_date' => '2026-12-01',
+            'week_start' => '2026-11-28',
             'attendance' => $entries,
         ];
     }

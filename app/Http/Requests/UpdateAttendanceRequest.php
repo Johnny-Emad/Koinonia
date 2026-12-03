@@ -3,9 +3,11 @@
 namespace App\Http\Requests;
 
 use App\Models\Attendance;
+use App\Support\AttendanceWeek;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class UpdateAttendanceRequest extends FormRequest
 {
@@ -29,6 +31,31 @@ class UpdateAttendanceRequest extends FormRequest
     {
         return [
             'status' => ['required', Rule::in(['present', 'absent'])],
+        ];
+    }
+
+    /**
+     * @return array<int, callable>
+     */
+    public function after(): array
+    {
+        return [
+            function (Validator $validator): void {
+                if ($validator->errors()->isNotEmpty() || $this->user()->isAdmin()) {
+                    return;
+                }
+
+                if (today()->dayOfWeekIso !== 5) {
+                    $validator->errors()->add('status', 'يمكن للخدام تعديل الحضور يوم الجمعة فقط.');
+                }
+
+                $attendance = $this->route('attendance');
+
+                if ($attendance instanceof Attendance
+                    && ! $attendance->week_start->isSameDay(AttendanceWeek::currentStart())) {
+                    $validator->errors()->add('status', 'يمكن للخدام تعديل حضور الأسبوع الحالي فقط.');
+                }
+            },
         ];
     }
 }

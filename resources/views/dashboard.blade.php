@@ -82,30 +82,30 @@
             <h2 id="attendance-overview" class="text-lg font-bold text-text-primary">{{ __('ملخص الحضور') }}</h2>
             <div class="mt-4 grid gap-5 lg:grid-cols-2">
                 <article class="rounded-xl bg-white p-5 shadow-sm">
-                    <h3 class="font-semibold text-text-primary">{{ __('حضور اليوم') }}</h3>
+                    <h3 class="font-semibold text-text-primary">{{ __('حضور الأسبوع الحالي') }}</h3>
                     <div class="mt-4 grid grid-cols-2 gap-3">
                         <div class="rounded-lg bg-green-50 p-4">
                             <p class="text-sm font-medium text-green-800">{{ __('حاضر') }}</p>
                             <p class="mt-2 text-2xl font-bold text-green-900">
-                                {{ $adminDashboard['todayAttendance']['present'] }}
+                                {{ $adminDashboard['currentWeekAttendance']['present'] }}
                             </p>
                         </div>
                         <div class="rounded-lg bg-red-50 p-4">
                             <p class="text-sm font-medium text-red-800">{{ __('غائب') }}</p>
                             <p class="mt-2 text-2xl font-bold text-red-900">
-                                {{ $adminDashboard['todayAttendance']['absent'] }}
+                                {{ $adminDashboard['currentWeekAttendance']['absent'] }}
                             </p>
                         </div>
                     </div>
                 </article>
 
                 <article class="rounded-xl bg-white p-5 shadow-sm">
-                    <h3 class="font-semibold text-text-primary">{{ __('ملخص الحضور لآخر سبعة أيام') }}</h3>
+                    <h3 class="font-semibold text-text-primary">{{ __('ملخص الحضور الأسبوعي لآخر ستة أسابيع') }}</h3>
                     <div class="mt-4 divide-y divide-border">
-                        @forelse ($adminDashboard['recentAttendanceSummary'] as $attendance)
+                        @forelse ($adminDashboard['recentWeeklyAttendanceSummary'] as $attendance)
                             <div class="grid grid-cols-3 items-center gap-3 py-3 text-sm">
-                                <time datetime="{{ $attendance['date'] }}" dir="ltr" class="text-start text-text-muted">
-                                    {{ $attendance['date'] }}
+                                <time datetime="{{ $attendance['weekStart'] }}" dir="ltr" class="text-start text-text-muted">
+                                    {{ $attendance['weekStart'] }} — {{ $attendance['weekEnd'] }}
                                 </time>
                                 <span class="{{ $attendance['status'] === 'present' ? 'text-green-700' : 'text-red-700' }}">
                                     {{ $attendance['status'] === 'present' ? __('حاضر') : __('غائب') }}
@@ -114,7 +114,7 @@
                             </div>
                         @empty
                             <p class="py-6 text-center text-sm text-text-muted">
-                                {{ __('لا توجد سجلات حضور خلال الأيام السبعة الماضية.') }}
+                                {{ __('لا توجد سجلات حضور خلال الأسابيع الستة الماضية.') }}
                             </p>
                         @endforelse
                     </div>
@@ -185,29 +185,29 @@
             </h2>
             <div class="mt-4 grid gap-5 lg:grid-cols-2">
                 <article class="rounded-xl bg-white p-5 shadow-sm">
-                    <h3 class="font-semibold text-text-primary">{{ __('حضور اليوم') }}</h3>
+                    <h3 class="font-semibold text-text-primary">{{ __('حضور الأسبوع الحالي') }}</h3>
                     <div class="mt-4 grid grid-cols-2 gap-3">
                         <div class="rounded-lg bg-green-50 p-4">
                             <p class="text-sm font-medium text-green-800">{{ __('حاضر') }}</p>
                             <p class="mt-2 text-2xl font-bold text-green-900">
-                                {{ $servantDashboard['todayAttendance']['present'] }}
+                                {{ $servantDashboard['currentWeekAttendance']['present'] }}
                             </p>
                         </div>
                         <div class="rounded-lg bg-red-50 p-4">
                             <p class="text-sm font-medium text-red-800">{{ __('غائب') }}</p>
                             <p class="mt-2 text-2xl font-bold text-red-900">
-                                {{ $servantDashboard['todayAttendance']['absent'] }}
+                                {{ $servantDashboard['currentWeekAttendance']['absent'] }}
                             </p>
                         </div>
                     </div>
                 </article>
                 <article class="rounded-xl bg-white p-5 shadow-sm">
-                    <h3 class="font-semibold text-text-primary">{{ __('ملخص الحضور لآخر سبعة أيام') }}</h3>
+                    <h3 class="font-semibold text-text-primary">{{ __('ملخص الحضور الأسبوعي لآخر ستة أسابيع') }}</h3>
                     <div class="mt-4 divide-y divide-border">
-                        @forelse ($servantDashboard['recentAttendanceSummary'] as $attendance)
+                        @forelse ($servantDashboard['recentWeeklyAttendanceSummary'] as $attendance)
                             <div class="grid grid-cols-3 items-center gap-3 py-3 text-sm">
-                                <time datetime="{{ $attendance['date'] }}" dir="ltr" class="text-start text-text-muted">
-                                    {{ $attendance['date'] }}
+                                <time datetime="{{ $attendance['weekStart'] }}" dir="ltr" class="text-start text-text-muted">
+                                    {{ $attendance['weekStart'] }} — {{ $attendance['weekEnd'] }}
                                 </time>
                                 <span class="{{ $attendance['status'] === 'present' ? 'text-green-700' : 'text-red-700' }}">
                                     {{ $attendance['status'] === 'present' ? __('حاضر') : __('غائب') }}
@@ -216,7 +216,7 @@
                             </div>
                         @empty
                             <p class="py-6 text-center text-sm text-text-muted">
-                                {{ __('لا توجد سجلات حضور خلال الأيام السبعة الماضية.') }}
+                                {{ __('لا توجد سجلات حضور خلال الأسابيع الستة الماضية.') }}
                             </p>
                         @endforelse
                     </div>

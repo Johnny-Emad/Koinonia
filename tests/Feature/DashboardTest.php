@@ -98,7 +98,7 @@ class DashboardTest extends TestCase
             });
     }
 
-    public function test_today_attendance_counts_only_recorded_present_and_absent_entries(): void
+    public function test_current_week_attendance_counts_only_present_and_absent_records(): void
     {
         $this->travelTo('2026-12-03 12:00:00');
         $admin = $this->createAdmin();
@@ -124,13 +124,13 @@ class DashboardTest extends TestCase
             ->get(route('dashboard'))
             ->assertOk()
             ->assertViewHas('adminDashboard', function (array $dashboard): bool {
-                $this->assertSame(['present' => 1, 'absent' => 1], $dashboard['todayAttendance']);
+                $this->assertSame(['present' => 1, 'absent' => 1], $dashboard['currentWeekAttendance']);
 
                 return true;
             });
     }
 
-    public function test_recent_attendance_summary_groups_the_last_seven_days_by_date_and_status(): void
+    public function test_recent_attendance_summary_groups_the_last_six_weeks_by_week_and_status(): void
     {
         $this->travelTo('2026-12-03 12:00:00');
         $admin = $this->createAdmin();
@@ -158,7 +158,7 @@ class DashboardTest extends TestCase
         ]);
         Attendance::create([
             'student_id' => $firstStudent->id,
-            'attendance_date' => '2026-11-26',
+            'attendance_date' => '2026-11-20',
             'status' => 'absent',
             'recorded_by' => $admin->id,
         ]);
@@ -168,10 +168,11 @@ class DashboardTest extends TestCase
             ->assertOk()
             ->assertViewHas('adminDashboard', function (array $dashboard): bool {
                 $this->assertSame([
-                    ['date' => '2026-11-27', 'status' => 'present', 'count' => 1],
-                    ['date' => '2026-12-03', 'status' => 'absent', 'count' => 1],
-                    ['date' => '2026-12-03', 'status' => 'present', 'count' => 1],
-                ], $dashboard['recentAttendanceSummary']->all());
+                    ['weekStart' => '2026-11-14', 'weekEnd' => '2026-11-20', 'status' => 'absent', 'count' => 1],
+                    ['weekStart' => '2026-11-21', 'weekEnd' => '2026-11-27', 'status' => 'present', 'count' => 1],
+                    ['weekStart' => '2026-11-28', 'weekEnd' => '2026-12-04', 'status' => 'absent', 'count' => 1],
+                    ['weekStart' => '2026-11-28', 'weekEnd' => '2026-12-04', 'status' => 'present', 'count' => 1],
+                ], $dashboard['recentWeeklyAttendanceSummary']->all());
 
                 return true;
             });
@@ -214,12 +215,12 @@ class DashboardTest extends TestCase
                 'إجمالي حسابات المستخدمين النشطة',
                 'المخدومون حسب الخدمة',
                 'المخدومون حسب الصف',
-                'حضور اليوم',
-                'ملخص الحضور لآخر سبعة أيام',
+                'حضور الأسبوع الحالي',
+                'ملخص الحضور الأسبوعي لآخر ستة أسابيع',
                 'روابط الإدارة السريعة',
                 'Service',
                 'Grade',
-                '2026-12-03',
+                '2026-12-04',
             ])
             ->assertSee('href="'.route('admin.students.index').'"', false)
             ->assertSee('href="'.route('admin.attendance.index').'"', false)
@@ -258,7 +259,7 @@ class DashboardTest extends TestCase
             ->assertViewMissing('adminDashboard')
             ->assertViewHas('servantDashboard', function (array $dashboard): bool {
                 $this->assertSame(1, $dashboard['totalStudents']);
-                $this->assertSame(['present' => 1, 'absent' => 0], $dashboard['todayAttendance']);
+                $this->assertSame(['present' => 1, 'absent' => 0], $dashboard['currentWeekAttendance']);
                 $this->assertSame(1, $dashboard['studentsByService']->sum('studentCount'));
 
                 return true;
@@ -266,7 +267,7 @@ class DashboardTest extends TestCase
             ->assertSeeText('مرحبًا، '.$servant->name)
             ->assertSeeText('إجمالي المخدومين في خدماتك')
             ->assertSeeText('Preparatory Service')
-            ->assertSeeText('حضور اليوم')
+            ->assertSeeText('حضور الأسبوع الحالي')
             ->assertDontSeeText([
                 'Unauthorized Student',
                 'Secondary Service',
@@ -308,7 +309,7 @@ class DashboardTest extends TestCase
             ->assertOk()
             ->assertViewHas('servantDashboard', function (array $dashboard): bool {
                 $this->assertSame(1, $dashboard['totalStudents']);
-                $this->assertSame(['present' => 1, 'absent' => 0], $dashboard['todayAttendance']);
+                $this->assertSame(['present' => 1, 'absent' => 0], $dashboard['currentWeekAttendance']);
                 $this->assertSame([[
                     'serviceId' => 2,
                     'serviceName' => 'Secondary Service',
@@ -350,7 +351,7 @@ class DashboardTest extends TestCase
             ->assertOk()
             ->assertViewHas('servantDashboard', function (array $dashboard): bool {
                 $this->assertSame(2, $dashboard['totalStudents']);
-                $this->assertSame(['present' => 1, 'absent' => 1], $dashboard['todayAttendance']);
+                $this->assertSame(['present' => 1, 'absent' => 1], $dashboard['currentWeekAttendance']);
 
                 return true;
             })
@@ -395,7 +396,7 @@ class DashboardTest extends TestCase
                 $this->assertSame(2, $dashboard['preparatoryServants']);
                 $this->assertSame(2, $dashboard['secondaryServants']);
                 $this->assertSame(1, $dashboard['dualServiceServants']);
-                $this->assertSame(['present' => 1, 'absent' => 1], $dashboard['todayAttendance']);
+                $this->assertSame(['present' => 1, 'absent' => 1], $dashboard['currentWeekAttendance']);
 
                 return true;
             })
@@ -420,14 +421,14 @@ class DashboardTest extends TestCase
                     && $dashboard['totalActiveAccounts'] === 1
                     && $dashboard['studentsByService']->isEmpty()
                     && $dashboard['studentsByGrade']->isEmpty()
-                    && $dashboard['todayAttendance'] === ['present' => 0, 'absent' => 0]
-                    && $dashboard['recentAttendanceSummary']->isEmpty();
+                    && $dashboard['currentWeekAttendance'] === ['present' => 0, 'absent' => 0]
+                    && $dashboard['recentWeeklyAttendanceSummary']->isEmpty();
             })
             ->assertSeeText([
                 '0',
                 'لا توجد بيانات خدمات لعرضها.',
                 'لا توجد بيانات صفوف لعرضها.',
-                'لا توجد سجلات حضور خلال الأيام السبعة الماضية.',
+                'لا توجد سجلات حضور خلال الأسابيع الستة الماضية.',
             ]);
     }
 
