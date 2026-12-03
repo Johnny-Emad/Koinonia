@@ -4,6 +4,7 @@ namespace App\Observers;
 
 use App\Models\Student;
 use App\Services\DashboardCacheService;
+use Illuminate\Support\Collection;
 
 class StudentObserver
 {
@@ -26,7 +27,12 @@ class StudentObserver
     public function updated(Student $student): void
     {
         if ($student->wasChanged('grade_id')) {
-            $this->invalidateForStudent($student);
+            $serviceIds = collect([
+                $this->dashboardCache->serviceIdForGradeId((int) $student->getRawOriginal('grade_id')),
+                $this->dashboardCache->serviceIdForStudent($student),
+            ])->filter()->unique()->values();
+
+            $this->invalidateForServices($serviceIds);
         }
     }
 
@@ -50,13 +56,20 @@ class StudentObserver
     {
         $serviceId = $this->dashboardCache->serviceIdForStudent($student);
 
-        if ($serviceId === null) {
-            // Cannot scope to a service; flush everything to stay safe.
+        $this->invalidateForServices(collect([$serviceId])->filter()->values());
+    }
+
+    /**
+     * @param  Collection<int, int>  $serviceIds
+     */
+    private function invalidateForServices(Collection $serviceIds): void
+    {
+        if ($serviceIds->isEmpty()) {
             $this->dashboardCache->forgetAllDashboards();
 
             return;
         }
 
-        $this->dashboardCache->forgetDashboardsForServices(collect([$serviceId]));
+        $this->dashboardCache->forgetDashboardsForServices($serviceIds);
     }
 }

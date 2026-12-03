@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\DashboardCacheService;
 use App\Support\AttendanceWeek;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
@@ -40,10 +41,16 @@ class DashboardController extends Controller
      * Build the shared dashboard data, scoped to the given service IDs.
      * Used as-is for servants; merged into the admin dashboard for admins.
      *
-     * @param  \Illuminate\Support\Collection<int, int>  $serviceIds
-     * @return array<string, mixed>
+     * @param  Collection<int, int>  $serviceIds
+     * @return array{
+     *     totalStudents: int,
+     *     studentsByService: Collection<int, array{serviceId: int, serviceName: string, studentCount: int}>,
+     *     studentsByGrade: Collection<int, array{gradeId: int, gradeName: string, serviceId: int, serviceName: string, studentCount: int}>,
+     *     currentWeekAttendance: array{present: int, absent: int},
+     *     recentWeeklyAttendanceSummary: Collection<int, array{weekStart: string, weekEnd: string, status: string, count: int}>
+     * }
      */
-    private function buildSharedDashboard(\Illuminate\Support\Collection $serviceIds): array
+    private function buildSharedDashboard(Collection $serviceIds): array
     {
         $weekStart = AttendanceWeek::currentStart();
         $recentWeeksStart = $weekStart->subWeeks(5);
@@ -126,6 +133,7 @@ class DashboardController extends Controller
                 ->whereHas('grade', fn ($query) => $query->whereIn('service_id', $serviceIds))
                 ->count(),
             'studentsByService' => $studentsByService,
+            'studentsByGrade' => $studentsByGrade,
             'currentWeekAttendance' => [
                 'present' => $currentWeekAttendanceCounts->get('present', 0),
                 'absent' => $currentWeekAttendanceCounts->get('absent', 0),
@@ -138,10 +146,23 @@ class DashboardController extends Controller
      * Build the full admin dashboard, which includes all shared stats
      * plus admin-only servant and service-breakdown counts.
      *
-     * @param  \Illuminate\Support\Collection<int, int>  $serviceIds
-     * @return array<string, mixed>
+     * @param  Collection<int, int>  $serviceIds
+     * @return array{
+     *     totalStudents: int,
+     *     studentsByService: Collection<int, array{serviceId: int, serviceName: string, studentCount: int}>,
+     *     studentsByGrade: Collection<int, array{gradeId: int, gradeName: string, serviceId: int, serviceName: string, studentCount: int}>,
+     *     currentWeekAttendance: array{present: int, absent: int},
+     *     recentWeeklyAttendanceSummary: Collection<int, array{weekStart: string, weekEnd: string, status: string, count: int}>,
+     *     preparatoryStudents: int,
+     *     secondaryStudents: int,
+     *     totalServants: int,
+     *     preparatoryServants: int,
+     *     secondaryServants: int,
+     *     dualServiceServants: int,
+     *     totalActiveAccounts: int
+     * }
      */
-    private function buildAdminDashboard(\Illuminate\Support\Collection $serviceIds): array
+    private function buildAdminDashboard(Collection $serviceIds): array
     {
         $sharedDashboard = $this->buildSharedDashboard($serviceIds);
 
@@ -191,7 +212,6 @@ class DashboardController extends Controller
             'totalActiveAccounts' => User::query()
                 ->where('is_active', true)
                 ->count(),
-            'studentsByGrade' => $sharedDashboard['studentsByGrade'],
         ];
     }
 }

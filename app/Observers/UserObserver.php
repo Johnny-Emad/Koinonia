@@ -9,6 +9,11 @@ class UserObserver
 {
     public function __construct(private readonly DashboardCacheService $dashboardCache) {}
 
+    public function created(User $user): void
+    {
+        $this->dashboardCache->forgetAdminDashboard();
+    }
+
     /**
      * A user record was saved. The fields that affect dashboard aggregates are
      * is_active and account_status (active-account count, servant count).
@@ -21,5 +26,11 @@ class UserObserver
             $this->dashboardCache->forgetAdminDashboard();
             $this->dashboardCache->forgetServantDashboard($user->id);
         }
+    }
+
+    public function deleted(User $user): void
+    {
+        $this->dashboardCache->forgetAdminDashboard();
+        $this->dashboardCache->forgetServantDashboard($user->id);
     }
 }

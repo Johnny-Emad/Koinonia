@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Service;
 use App\Models\User;
+use App\Services\DashboardCacheService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -14,6 +15,8 @@ use Illuminate\View\View;
 
 class UserController extends Controller
 {
+    public function __construct(private readonly DashboardCacheService $dashboardCache) {}
+
     public function index(): View
     {
         $users = User::query()
@@ -82,6 +85,11 @@ class UserController extends Controller
                 $user->services()->sync($validated['service_ids']);
             }
         });
+
+        if (array_key_exists('service_ids', $validated)) {
+            $this->dashboardCache->forgetAdminDashboard();
+            $this->dashboardCache->forgetServantDashboard($user->id);
+        }
 
         return redirect()
             ->route('admin.users.edit', $user)

@@ -4,6 +4,7 @@ namespace App\Observers;
 
 use App\Models\Attendance;
 use App\Services\DashboardCacheService;
+use Illuminate\Support\Collection;
 
 class AttendanceObserver
 {
@@ -22,21 +23,39 @@ class AttendanceObserver
      */
     public function updated(Attendance $attendance): void
     {
-        if ($attendance->wasChanged('status')) {
-            $this->invalidateForAttendance($attendance);
+        if ($attendance->wasChanged(['status', 'student_id', 'week_start'])) {
+            $serviceIds = collect([
+                $this->dashboardCache->serviceIdForStudentId((int) $attendance->getRawOriginal('student_id')),
+                $this->dashboardCache->serviceIdForAttendance($attendance),
+            ])->filter()->unique()->values();
+
+            $this->invalidateForServices($serviceIds);
         }
+    }
+
+    public function deleted(Attendance $attendance): void
+    {
+        $this->invalidateForAttendance($attendance);
     }
 
     private function invalidateForAttendance(Attendance $attendance): void
     {
         $serviceId = $this->dashboardCache->serviceIdForAttendance($attendance);
 
-        if ($serviceId === null) {
+        $this->invalidateForServices(collect([$serviceId])->filter()->values());
+    }
+
+    /**
+     * @param  Collection<int, int>  $serviceIds
+     */
+    private function invalidateForServices(Collection $serviceIds): void
+    {
+        if ($serviceIds->isEmpty()) {
             $this->dashboardCache->forgetAllDashboards();
 
             return;
         }
 
-        $this->dashboardCache->forgetDashboardsForServices(collect([$serviceId]));
+        $this->dashboardCache->forgetDashboardsForServices($serviceIds);
     }
 }
