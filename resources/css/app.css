@@ -3,11 +3,143 @@
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 
+/* ============================================================
+   KOINONIA — Design System Tokens (Tailwind v4 @theme)
+   Brand palette derived from the Koinonia church logo:
+     - Deep burgundy/maroon red (primary brand color)
+     - Warm cream / parchment (background & surface)
+     - Cool steel blue (secondary / accent)
+     - Near-black dark (text & outlines)
+   ============================================================ */
+
 @theme {
+    /* ── Typography ─────────────────────────────────────── */
     --font-sans: 'Noto Sans Arabic', Tahoma, 'Instrument Sans', ui-sans-serif, system-ui, sans-serif,
         'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+
+    /* ── Brand Primary — Deep Maroon Red ─────────────────
+       Extracted from the logo's dominant dark-red hues.
+       #9c3f51 (rose-maroon), #7f2524, #5b2f2e, #3b0900
+    ─────────────────────────────────────────────────────── */
+    --color-brand-50:  #fdf2f4;
+    --color-brand-100: #fce4e8;
+    --color-brand-200: #f9c8d1;
+    --color-brand-300: #f49caa;
+    --color-brand-400: #ec6478;
+    --color-brand-500: #de3a52;
+    --color-brand-600: #c42040;
+    --color-brand-700: #a51634;
+    --color-brand-800: #7f2524;   /* logo core maroon */
+    --color-brand-900: #5b2f2e;   /* logo deep shadow */
+    --color-brand-950: #3b0900;   /* logo near-black red */
+
+    /* ── Secondary — Cool Steel Blue ─────────────────────
+       Extracted from the logo's blue-gray tones:
+       #bac0d0, #9da3b3, #d4e5ff, #cbe1f6
+    ─────────────────────────────────────────────────────── */
+    --color-steel-50:  #f0f4fb;
+    --color-steel-100: #dce4f1;   /* logo light blue */
+    --color-steel-200: #c4d5eb;
+    --color-steel-300: #9db8dc;
+    --color-steel-400: #7598ca;
+    --color-steel-500: #5a7db8;
+    --color-steel-600: #4a67a3;
+    --color-steel-700: #3e5485;
+    --color-steel-800: #2d3d61;
+    --color-steel-900: #1e2a44;
+    --color-steel-950: #111827;
+
+    /* ── Accent — Warm Parchment / Cream ─────────────────
+       Extracted from #fdf5e0, #f8f5e2, #dbd3be (warm sandy tones)
+    ─────────────────────────────────────────────────────── */
+    --color-parchment-50:  #fdfcf7;
+    --color-parchment-100: #fdf5e0;   /* logo warm cream */
+    --color-parchment-200: #f8f0d0;
+    --color-parchment-300: #ecddb0;
+    --color-parchment-400: #dbc488;
+    --color-parchment-500: #c9a85c;
+    --color-parchment-600: #a8873a;
+    --color-parchment-700: #856829;
+    --color-parchment-800: #60491a;
+    --color-parchment-900: #3c2d0d;
+    --color-parchment-950: #1e1606;
+
+    /* ── Semantic shortcuts ───────────────────────────────
+       Map brand roles to their concrete token values.
+    ─────────────────────────────────────────────────────── */
+
+    /* Page & surface backgrounds */
+    --color-bg:            #fdfcf7;   /* parchment-50 */
+    --color-surface:       #ffffff;
+    --color-surface-raised:#fdf5e0;   /* parchment-100 — elevated cards */
+    --color-overlay:       #ffffff;
+
+    /* Text hierarchy */
+    --color-text-primary:  #1a0d0d;   /* very dark maroon-black */
+    --color-text-secondary:#4a3838;   /* mid-dark brownish */
+    --color-text-muted:    #7a6060;   /* muted warm gray */
+    --color-text-inverse:  #fdfcf7;
+
+    /* Borders & dividers */
+    --color-border:        #e2d8d8;   /* warm light border */
+    --color-border-muted:  #ede5e5;
+
+    /* Semantic colors */
+    --color-success-bg:    #f0fdf4;
+    --color-success-text:  #166534;
+    --color-error-bg:      #fff1f2;
+    --color-error-text:    #9c3f51;
+    --color-warning-bg:    #fffbeb;
+    --color-warning-text:  #92400e;
+
+    /* ── Border radii ────────────────────────────────────── */
+    --radius-sm:   0.25rem;   /* 4px */
+    --radius-md:   0.5rem;    /* 8px */
+    --radius-lg:   0.75rem;   /* 12px */
+    --radius-xl:   1rem;      /* 16px */
+    --radius-2xl:  1.5rem;    /* 24px */
+    --radius-full: 9999px;
+
+    /* ── Shadows & elevation ─────────────────────────────── */
+    --shadow-sm:   0 1px 2px 0 rgb(59 9 0 / 0.05);
+    --shadow-md:   0 4px 6px -1px rgb(59 9 0 / 0.08), 0 2px 4px -2px rgb(59 9 0 / 0.05);
+    --shadow-lg:   0 10px 15px -3px rgb(59 9 0 / 0.08), 0 4px 6px -4px rgb(59 9 0 / 0.04);
+    --shadow-xl:   0 20px 25px -5px rgb(59 9 0 / 0.10), 0 8px 10px -6px rgb(59 9 0 / 0.05);
+    --shadow-brand: 0 4px 14px -2px rgb(127 37 36 / 0.30);
+
+    /* ── Transitions ─────────────────────────────────────── */
+    --transition-fast:   150ms ease;
+    --transition-base:   200ms ease;
+    --transition-slow:   300ms ease;
 }
 
+/* ── Base layer ──────────────────────────────────────────── */
 body {
     font-family: var(--font-sans);
+    color: var(--color-text-primary);
+    background-color: var(--color-bg);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+/* ── Focus ring ──────────────────────────────────────────── */
+:focus-visible {
+    outline: 2px solid var(--color-brand-700);
+    outline-offset: 2px;
+}
+
+/* ── Scrollbar (subtle warm tones) ──────────────────────── */
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+::-webkit-scrollbar-track {
+    background: var(--color-border-muted);
+}
+::-webkit-scrollbar-thumb {
+    background: var(--color-brand-200);
+    border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: var(--color-brand-400);
 }
