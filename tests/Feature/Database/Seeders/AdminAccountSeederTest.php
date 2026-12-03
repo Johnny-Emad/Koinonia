@@ -39,11 +39,13 @@ class AdminAccountSeederTest extends TestCase
     public function test_it_creates_an_active_admin_with_both_service_accesses(): void
     {
         $this->seed(CoreDataSeeder::class);
-        $this->configureAdmin('Initial Admin', 'admin@example.test', 'StrongAdminPassword-2026!');
+        $this->configureAdmin('سامح شوقي', 'Sameh@magrabi.com', 'Test@123456', '01006695980');
 
         $this->seed(AdminAccountSeeder::class);
 
-        $admin = User::query()->where('email', 'admin@example.test')->firstOrFail();
+        $admin = User::query()->where('email', 'Sameh@magrabi.com')->firstOrFail();
+        $this->assertSame('سامح شوقي', $admin->name);
+        $this->assertSame('01006695980', $admin->phone);
         $this->assertTrue($admin->is_active);
         $this->assertSame('active', $admin->account_status);
         $this->assertTrue($admin->isActiveAccount());
@@ -51,7 +53,14 @@ class AdminAccountSeederTest extends TestCase
         $this->assertTrue($admin->hasServiceAccess((int) Service::query()->where('slug', 'preparatory')->value('id')));
         $this->assertTrue($admin->hasServiceAccess((int) Service::query()->where('slug', 'secondary')->value('id')));
         $this->assertDatabaseCount('service_user', 0);
-        $this->assertTrue(Hash::check('StrongAdminPassword-2026!', $admin->password));
+        $this->assertTrue(Hash::check('Test@123456', $admin->password));
+
+        $this->post(route('login'), [
+            'email' => 'Sameh@magrabi.com',
+            'password' => 'Test@123456',
+        ])->assertRedirect(route('dashboard'));
+
+        $this->assertAuthenticatedAs($admin);
 
         $this->seed(AdminAccountSeeder::class);
 
@@ -104,12 +113,13 @@ class AdminAccountSeederTest extends TestCase
         $this->assertDatabaseCount('users', 1);
     }
 
-    private function configureAdmin(string $name, string $email, string $password): void
+    private function configureAdmin(string $name, string $email, string $password, ?string $phone = null): void
     {
         Config::set('seeding.admin', [
             'name' => $name,
             'email' => $email,
             'password' => $password,
+            'phone' => $phone,
         ]);
     }
 }

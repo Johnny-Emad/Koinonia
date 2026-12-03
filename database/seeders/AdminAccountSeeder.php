@@ -33,18 +33,19 @@ class AdminAccountSeeder extends Seeder
         $name = trim($adminConfiguration['name']);
         $email = trim($adminConfiguration['email']);
         $password = $adminConfiguration['password'];
+        $phone = trim((string) ($adminConfiguration['phone'] ?? ''));
 
         if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
             throw new RuntimeException('ADMIN_EMAIL must contain a valid email address.');
         }
 
-        if (strlen($password) < 12) {
-            throw new RuntimeException('ADMIN_PASSWORD must be at least 12 characters long.');
+        if (strlen($password) < 11) {
+            throw new RuntimeException('ADMIN_PASSWORD must be at least 11 characters long.');
         }
 
         $this->call(RolePermissionSeeder::class);
 
-        DB::transaction(function () use ($name, $email, $password): void {
+        DB::transaction(function () use ($name, $email, $password, $phone): void {
             $adminRole = Role::query()->where('name', 'Admin')->where('guard_name', 'web')->firstOrFail();
             $admin = User::query()->firstOrNew(['email' => $email]);
 
@@ -55,12 +56,18 @@ class AdminAccountSeeder extends Seeder
             }
 
             if (! $admin->exists) {
-                $admin->forceFill([
+                $attributes = [
                     'name' => $name,
                     'password' => Hash::make($password),
                     'is_active' => true,
                     'account_status' => 'active',
-                ])->save();
+                ];
+
+                if ($phone !== '') {
+                    $attributes['phone'] = $phone;
+                }
+
+                $admin->forceFill($attributes)->save();
             }
 
             $admin->forceFill([

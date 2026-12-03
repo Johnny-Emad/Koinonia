@@ -22,7 +22,8 @@
 
             <div>
                 <label for="name" class="mb-1 block text-sm font-medium">{{ __('Name') }}</label>
-                <input id="name" name="name" type="text" value="{{ old('name') }}" required maxlength="255" class="block w-full rounded-md border-gray-300">
+                <input id="name" name="name" type="text" value="{{ old('name') }}" autocomplete="name" dir="rtl" required maxlength="255" aria-describedby="name-error" class="block w-full rounded-md border-gray-300">
+                <p id="name-error" class="mt-1 text-sm text-red-700" aria-live="polite" hidden>يجب كتابة الاسم باللغة العربية.</p>
             </div>
             <div>
                 <label for="email" class="mb-1 block text-sm font-medium">{{ __('Email') }}</label>
@@ -50,5 +51,31 @@
             <a href="{{ route('login') }}" class="block text-center text-sm font-medium text-indigo-700">{{ __('Back to login') }}</a>
         </form>
     </main>
+    <script>
+        const registrationForm = document.querySelector('form');
+        const nameField = document.getElementById('name');
+        const nameError = document.getElementById('name-error');
+        const arabicNamePattern = /^(?=.*\p{Script=Arabic})(?=.*\p{Letter})(?!.*[\p{Number}\p{Punctuation}\p{Symbol}\p{Other}])[\p{Script=Arabic}\p{Mark}\u0640]+(?: [\p{Script=Arabic}\p{Mark}\u0640]+)*$/u;
+
+        const validateName = () => {
+            const isValid = nameField.value.trim() !== '' && arabicNamePattern.test(nameField.value);
+            const errorMessage = isValid ? '' : nameError.textContent.trim();
+
+            nameField.setCustomValidity(errorMessage);
+            nameField.setAttribute('aria-invalid', String(!isValid));
+            nameError.hidden = isValid;
+        };
+
+        nameField.addEventListener('input', validateName);
+        nameField.addEventListener('invalid', validateName);
+        registrationForm.addEventListener('submit', (event) => {
+            validateName();
+
+            if (!nameField.checkValidity()) {
+                event.preventDefault();
+                nameField.reportValidity();
+            }
+        });
+    </script>
 </body>
 </html>

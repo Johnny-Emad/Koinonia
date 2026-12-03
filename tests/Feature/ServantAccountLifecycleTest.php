@@ -6,6 +6,7 @@ use App\Models\ServantApplication;
 use App\Models\Service;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
@@ -22,7 +23,7 @@ class ServantAccountLifecycleTest extends TestCase
     public function test_guest_can_submit_a_pending_servant_application(): void
     {
         $this->post(route('register'), [
-            'name' => 'Pending Servant',
+            'name' => 'مينا',
             'email' => 'pending@example.test',
             'phone' => '555-0100',
             'password' => 'password123',
@@ -35,6 +36,54 @@ class ServantAccountLifecycleTest extends TestCase
         $this->assertSame('pending', $user->account_status);
         $this->assertSame('pending', $application->status);
         $this->assertSame($application->id, $user->pending_application_id);
+    }
+
+    public function test_guest_can_register_with_a_multi_part_arabic_name(): void
+    {
+        $name = 'مُحَمَّد علي';
+
+        $this->post(route('register'), [
+            'name' => $name,
+            'email' => 'multi-part@example.test',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+        ])->assertRedirect(route('login'));
+
+        $user = User::where('email', 'multi-part@example.test')->firstOrFail();
+        $application = $user->servantApplications()->firstOrFail();
+
+        $this->assertSame($name, $user->name);
+        $this->assertFalse($user->is_active);
+        $this->assertSame('pending', $user->account_status);
+        $this->assertSame('pending', $application->status);
+    }
+
+    #[DataProvider('invalidRegistrationNames')]
+    public function test_invalid_registration_names_do_not_create_accounts_or_applications(
+        string $name,
+        string $expectedMessage,
+    ): void {
+        $this->post(route('register'), [
+            'name' => $name,
+            'email' => 'invalid-name@example.test',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+        ])->assertSessionHasErrors(['name' => $expectedMessage]);
+
+        $this->assertDatabaseMissing('users', ['email' => 'invalid-name@example.test']);
+        $this->assertDatabaseCount('servant_applications', 0);
+    }
+
+    public static function invalidRegistrationNames(): array
+    {
+        return [
+            'empty' => ['', 'من فضلك أدخل الاسم.'],
+            'whitespace only' => ['   ', 'من فضلك أدخل الاسم.'],
+            'English only' => ['Mary Jane', 'يجب كتابة الاسم باللغة العربية.'],
+            'mixed Arabic and English' => ['مينا Mina', 'يجب كتابة الاسم باللغة العربية.'],
+            'numbers only' => ['12345', 'يجب كتابة الاسم باللغة العربية.'],
+            'symbols only' => ['!!!', 'يجب كتابة الاسم باللغة العربية.'],
+        ];
     }
 
     public function test_pending_rejected_and_deactivated_servants_cannot_log_in(): void
@@ -127,7 +176,7 @@ class ServantAccountLifecycleTest extends TestCase
         $this->post(route('logout'));
 
         $this->post(route('register'), [
-            'name' => 'Returning Servant',
+            'name' => 'الخادم العائد',
             'email' => $user->email,
             'current_password' => 'password',
             'password' => 'new-password-123',
@@ -152,7 +201,7 @@ class ServantAccountLifecycleTest extends TestCase
         $deactivated->assignRole($this->createRole('Servant'));
 
         $this->post(route('register'), [
-            'name' => 'Reactivate Request',
+            'name' => 'طلب إعادة التفعيل',
             'email' => $deactivated->email,
             'current_password' => 'password',
             'password' => 'password123',
@@ -175,7 +224,7 @@ class ServantAccountLifecycleTest extends TestCase
         ]);
 
         $this->post(route('register'), [
-            'name' => 'Unauthorized Applicant',
+            'name' => 'متقدم غير مصرح',
             'email' => $deactivated->email,
             'current_password' => 'incorrect-password',
             'password' => 'new-password-123',
@@ -192,7 +241,7 @@ class ServantAccountLifecycleTest extends TestCase
         $user = $this->createPendingUser();
 
         $this->post(route('register'), [
-            'name' => 'Duplicate Request',
+            'name' => 'طلب مكرر',
             'email' => $user->email,
             'password' => 'password123',
             'password_confirmation' => 'password123',
@@ -259,7 +308,7 @@ class ServantAccountLifecycleTest extends TestCase
         $this->post(route('logout'));
 
         $this->post(route('register'), [
-            'name' => 'Malicious',
+            'name' => 'مستخدم ضار',
             'email' => 'malicious@example.test',
             'password' => 'password123',
             'password_confirmation' => 'password123',

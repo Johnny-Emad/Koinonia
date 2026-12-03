@@ -21,11 +21,18 @@ class ServantRegistrationController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
+            'name' => [
+                'required',
+                'string',
+                'max:255',
+                'regex:/\A(?=.*\p{Arabic})(?=.*\p{L})(?!.*[\p{N}\p{P}\p{S}\p{C}])[\p{Arabic}\p{M}\x{0640}]+(?: [\p{Arabic}\p{M}\x{0640}]+)*\z/u',
+            ],
             'email' => ['required', 'string', 'email', 'max:255'],
             'phone' => ['nullable', 'string', 'max:255'],
             'current_password' => ['nullable', 'string'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ], [
+            'name.regex' => 'يجب كتابة الاسم باللغة العربية.',
         ]);
 
         DB::transaction(function () use ($validated): void {
