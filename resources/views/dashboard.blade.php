@@ -41,10 +41,6 @@
                         <h3 class="text-sm font-medium text-gray-600">{{ __('مخدومو ثانوي') }}</h3>
                         <p class="mt-3 text-3xl font-bold text-gray-900">{{ $adminDashboard['secondaryStudents'] }}</p>
                     </article>
-                    <article class="rounded-xl border-s-4 border-indigo-500 bg-white p-5 shadow-sm">
-                        <h3 class="text-sm font-medium text-gray-600">{{ __('إجمالي المخدومين') }}</h3>
-                        <p class="mt-3 text-3xl font-bold text-gray-900">{{ $adminDashboard['totalStudents'] }}</p>
-                    </article>
                     <article class="rounded-xl border-s-4 border-emerald-500 bg-white p-5 shadow-sm">
                         <h3 class="text-sm font-medium text-gray-600">{{ __('إجمالي حسابات المستخدمين النشطة') }}</h3>
                         <p class="mt-3 text-3xl font-bold text-gray-900">{{ $adminDashboard['totalActiveAccounts'] }}</p>

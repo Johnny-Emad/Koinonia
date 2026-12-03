@@ -80,8 +80,8 @@
             </div>
         </form>
 
-        <div class="mt-8 overflow-x-auto rounded-lg bg-white shadow">
-            <table class="min-w-full divide-y divide-gray-200 text-start text-sm">
+        <div dir="ltr" class="mt-8 overflow-x-auto rounded-lg bg-white shadow">
+            <table dir="rtl" class="min-w-full divide-y divide-gray-200 text-start text-sm">
                 <thead class="bg-gray-50 text-xs font-semibold tracking-wide text-gray-600">
                     <tr>
                         <th scope="col" class="px-6 py-3">التاريخ</th>
