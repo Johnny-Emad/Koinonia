@@ -189,6 +189,86 @@ class DashboardTest extends TestCase
             ->assertViewMissing('adminDashboard');
     }
 
+    public function test_admin_sees_all_dashboard_sections_and_quick_links_without_student_details(): void
+    {
+        $this->travelTo('2026-12-03 12:00:00');
+        $admin = $this->createAdmin();
+        $grade = $this->createGrade('Service', 'service', 'Grade', 1);
+        $student = Student::factory()->create([
+            'grade_id' => $grade->id,
+            'full_name' => 'Confidential Student',
+            'status' => 'active',
+        ]);
+        Attendance::create([
+            'student_id' => $student->id,
+            'attendance_date' => '2026-12-03',
+            'status' => 'present',
+            'recorded_by' => $admin->id,
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSeeText([
+                'إجمالي الطلاب النشطين',
+                'إجمالي حسابات المستخدمين النشطة',
+                'الطلاب حسب الخدمة',
+                'الطلاب حسب الصف',
+                'حضور اليوم',
+                'ملخص الحضور لآخر سبعة أيام',
+                'روابط الإدارة السريعة',
+                'Service',
+                'Grade',
+                '2026-12-03',
+            ])
+            ->assertSee('href="'.route('admin.students.index').'"', false)
+            ->assertSee('href="'.route('admin.attendance.index').'"', false)
+            ->assertSee('href="'.route('admin.users.index').'"', false)
+            ->assertDontSeeText('Confidential Student');
+    }
+
+    public function test_servant_sees_only_the_welcome_landing_page_without_global_data_or_admin_links(): void
+    {
+        $this->travelTo('2026-12-03 12:00:00');
+        $admin = $this->createAdmin();
+        $servant = User::factory()->create();
+        $servant->assignRole($this->createRole('Servant'));
+        $grade = $this->createGrade('Private Service', 'private-service', 'Private Grade', 1);
+        $student = Student::factory()->create([
+            'grade_id' => $grade->id,
+            'full_name' => 'Confidential Student',
+        ]);
+        Attendance::create([
+            'student_id' => $student->id,
+            'attendance_date' => '2026-12-03',
+            'status' => 'present',
+            'recorded_by' => $admin->id,
+        ]);
+
+        $this->actingAs($servant)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertViewMissing('adminDashboard')
+            ->assertSeeText('مرحبًا، '.$servant->name)
+            ->assertSeeText('نتمنى لك يومًا موفقًا.')
+            ->assertDontSeeText([
+                'إجمالي الطلاب النشطين',
+                'إجمالي حسابات المستخدمين النشطة',
+                'الطلاب حسب الخدمة',
+                'الطلاب حسب الصف',
+                'حضور اليوم',
+                'ملخص الحضور لآخر سبعة أيام',
+                'Confidential Student',
+                'Private Service',
+                'Private Grade',
+            ])
+            ->assertDontSee('href="'.route('admin.students.index').'"', false)
+            ->assertDontSee('href="'.route('admin.attendance.index').'"', false)
+            ->assertDontSee('href="'.route('admin.users.index').'"', false)
+            ->assertDontSee('href="'.route('admin.services.index').'"', false)
+            ->assertDontSee('href="'.route('admin.grades.index').'"', false);
+    }
+
     public function test_guest_is_redirected_to_login_from_dashboard(): void
     {
         $this->get(route('dashboard'))
@@ -209,7 +289,13 @@ class DashboardTest extends TestCase
                     && $dashboard['activeStudentsByGrade']->isEmpty()
                     && $dashboard['todayAttendance'] === ['present' => 0, 'absent' => 0]
                     && $dashboard['recentAttendanceSummary']->isEmpty();
-            });
+            })
+            ->assertSeeText([
+                '0',
+                'لا توجد بيانات خدمات لعرضها.',
+                'لا توجد بيانات صفوف لعرضها.',
+                'لا توجد سجلات حضور خلال الأيام السبعة الماضية.',
+            ]);
     }
 
     /**

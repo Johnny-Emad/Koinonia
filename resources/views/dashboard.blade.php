@@ -1,52 +1,160 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="ar" dir="rtl">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>{{ __('Dashboard') }} - {{ config('app.name') }}</title>
+    <title>لوحة التحكم - {{ config('app.name') }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen bg-gray-100 text-gray-900 antialiased">
-    <main class="mx-auto max-w-7xl px-6 py-12">
-        <header class="flex items-center justify-between">
-            <h1 class="text-2xl font-semibold">{{ __('Dashboard') }}</h1>
-            <div class="flex items-center gap-4">
-                @if (auth()->user()->hasRole('Admin'))
-                    <nav class="flex flex-wrap items-center gap-4">
-                        <a href="{{ route('admin.services.index') }}"
-                            class="text-sm font-semibold text-indigo-700 hover:text-indigo-900">
-                            {{ __('إدارة الخدمات') }}
-                        </a>
-                        <a href="{{ route('admin.grades.index') }}"
-                            class="text-sm font-semibold text-indigo-700 hover:text-indigo-900">
-                            {{ __('إدارة الصفوف') }}
-                        </a>
-                        <a href="{{ route('admin.users.index') }}"
-                            class="text-sm font-semibold text-indigo-700 hover:text-indigo-900">
-                            {{ __('Manage users') }}
-                        </a>
-                        <a href="{{ route('admin.students.index') }}"
-                            class="text-sm font-semibold text-indigo-700 hover:text-indigo-900">
-                            {{ __('إدارة الطلاب') }}
-                        </a>
-                        <a href="{{ route('admin.attendance.index') }}"
-                            class="text-sm font-semibold text-indigo-700 hover:text-indigo-900">
-                            {{ __('إدارة الحضور') }}
-                        </a>
-                    </nav>
-                @endif
-                <form method="POST" action="{{ route('logout') }}">
-                    @csrf
-                    <button type="submit"
-                        class="rounded-md bg-gray-800 px-4 py-2 text-sm font-semibold text-white hover:bg-gray-700">
-                        {{ __('Log out') }}
-                    </button>
-                </form>
+    <main class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        <header class="flex flex-col gap-5 rounded-xl bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-6">
+            <div>
+                <h1 class="text-2xl font-bold">{{ __('لوحة التحكم') }}</h1>
+                <p class="mt-2 text-sm text-gray-600">
+                    {{ __('مرحبًا، :name', ['name' => auth()->user()->name]) }}
+                </p>
             </div>
+            <form method="POST" action="{{ route('logout') }}">
+                @csrf
+                <button type="submit"
+                    class="inline-flex items-center justify-center rounded-md bg-gray-800 px-4 py-2 text-sm font-semibold text-white hover:bg-gray-700">
+                    {{ __('تسجيل الخروج') }}
+                </button>
+            </form>
         </header>
 
-        <p class="mt-8">{{ __('You are logged in as :name.', ['name' => auth()->user()->name]) }}</p>
+        @if (auth()->user()->hasRole('Admin') && isset($adminDashboard))
+            <section aria-labelledby="dashboard-totals" class="mt-6">
+                <h2 id="dashboard-totals" class="sr-only">{{ __('الإحصاءات الرئيسية') }}</h2>
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <article class="rounded-xl border-r-4 border-indigo-500 bg-white p-5 shadow-sm">
+                        <h3 class="text-sm font-medium text-gray-600">{{ __('إجمالي الطلاب النشطين') }}</h3>
+                        <p class="mt-3 text-3xl font-bold text-gray-900">{{ $adminDashboard['totalActiveStudents'] }}</p>
+                    </article>
+                    <article class="rounded-xl border-r-4 border-emerald-500 bg-white p-5 shadow-sm">
+                        <h3 class="text-sm font-medium text-gray-600">{{ __('إجمالي حسابات المستخدمين النشطة') }}</h3>
+                        <p class="mt-3 text-3xl font-bold text-gray-900">{{ $adminDashboard['totalActiveAccounts'] }}</p>
+                    </article>
+                </div>
+            </section>
+
+            <section aria-labelledby="student-groups" class="mt-8">
+                <h2 id="student-groups" class="text-xl font-bold">{{ __('توزيع الطلاب النشطين') }}</h2>
+                <div class="mt-4 grid gap-5 lg:grid-cols-2">
+                    <article class="rounded-xl bg-white p-5 shadow-sm">
+                        <h3 class="text-lg font-semibold">{{ __('الطلاب حسب الخدمة') }}</h3>
+                        <div class="mt-4 divide-y divide-gray-100">
+                            @forelse ($adminDashboard['activeStudentsByService'] as $service)
+                                <div class="flex items-center justify-between gap-4 py-3">
+                                    <span class="font-medium">{{ $service['serviceName'] }}</span>
+                                    <span class="rounded-full bg-indigo-50 px-3 py-1 text-sm font-semibold text-indigo-700">
+                                        {{ $service['studentCount'] }}
+                                    </span>
+                                </div>
+                            @empty
+                                <p class="py-6 text-center text-sm text-gray-600">{{ __('لا توجد بيانات خدمات لعرضها.') }}</p>
+                            @endforelse
+                        </div>
+                    </article>
+
+                    <article class="rounded-xl bg-white p-5 shadow-sm">
+                        <h3 class="text-lg font-semibold">{{ __('الطلاب حسب الصف') }}</h3>
+                        <div class="mt-4 divide-y divide-gray-100">
+                            @forelse ($adminDashboard['activeStudentsByGrade'] as $grade)
+                                <div class="flex items-center justify-between gap-4 py-3">
+                                    <div>
+                                        <p class="font-medium">{{ $grade['gradeName'] }}</p>
+                                        <p class="mt-1 text-xs text-gray-500">{{ $grade['serviceName'] }}</p>
+                                    </div>
+                                    <span class="rounded-full bg-indigo-50 px-3 py-1 text-sm font-semibold text-indigo-700">
+                                        {{ $grade['studentCount'] }}
+                                    </span>
+                                </div>
+                            @empty
+                                <p class="py-6 text-center text-sm text-gray-600">{{ __('لا توجد بيانات صفوف لعرضها.') }}</p>
+                            @endforelse
+                        </div>
+                    </article>
+                </div>
+            </section>
+
+            <section aria-labelledby="attendance-overview" class="mt-8">
+                <h2 id="attendance-overview" class="text-xl font-bold">{{ __('ملخص الحضور') }}</h2>
+                <div class="mt-4 grid gap-5 lg:grid-cols-2">
+                    <article class="rounded-xl bg-white p-5 shadow-sm">
+                        <h3 class="text-lg font-semibold">{{ __('حضور اليوم') }}</h3>
+                        <div class="mt-4 grid grid-cols-2 gap-3">
+                            <div class="rounded-lg bg-green-50 p-4">
+                                <p class="text-sm font-medium text-green-800">{{ __('حاضر') }}</p>
+                                <p class="mt-2 text-2xl font-bold text-green-900">
+                                    {{ $adminDashboard['todayAttendance']['present'] }}
+                                </p>
+                            </div>
+                            <div class="rounded-lg bg-red-50 p-4">
+                                <p class="text-sm font-medium text-red-800">{{ __('غائب') }}</p>
+                                <p class="mt-2 text-2xl font-bold text-red-900">
+                                    {{ $adminDashboard['todayAttendance']['absent'] }}
+                                </p>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article class="rounded-xl bg-white p-5 shadow-sm">
+                        <h3 class="text-lg font-semibold">{{ __('ملخص الحضور لآخر سبعة أيام') }}</h3>
+                        <div class="mt-4 divide-y divide-gray-100">
+                            @forelse ($adminDashboard['recentAttendanceSummary'] as $attendance)
+                                <div class="grid grid-cols-3 items-center gap-3 py-3 text-sm">
+                                    <time datetime="{{ $attendance['date'] }}" class="text-gray-600">
+                                        {{ $attendance['date'] }}
+                                    </time>
+                                    <span class="{{ $attendance['status'] === 'present' ? 'text-green-700' : 'text-red-700' }}">
+                                        {{ $attendance['status'] === 'present' ? __('حاضر') : __('غائب') }}
+                                    </span>
+                                    <span class="text-left font-semibold">{{ $attendance['count'] }}</span>
+                                </div>
+                            @empty
+                                <p class="py-6 text-center text-sm text-gray-600">
+                                    {{ __('لا توجد سجلات حضور خلال الأيام السبعة الماضية.') }}
+                                </p>
+                            @endforelse
+                        </div>
+                    </article>
+                </div>
+            </section>
+
+            <section aria-labelledby="dashboard-links" class="mt-8">
+                <h2 id="dashboard-links" class="text-xl font-bold">{{ __('روابط الإدارة السريعة') }}</h2>
+                <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    <a href="{{ route('admin.students.index') }}"
+                        class="rounded-xl border border-gray-200 bg-white p-5 font-semibold text-indigo-700 shadow-sm transition hover:border-indigo-300 hover:bg-indigo-50">
+                        {{ __('إدارة الطلاب') }}
+                    </a>
+                    <a href="{{ route('admin.attendance.index') }}"
+                        class="rounded-xl border border-gray-200 bg-white p-5 font-semibold text-indigo-700 shadow-sm transition hover:border-indigo-300 hover:bg-indigo-50">
+                        {{ __('إدارة الحضور') }}
+                    </a>
+                    <a href="{{ route('admin.users.index') }}"
+                        class="rounded-xl border border-gray-200 bg-white p-5 font-semibold text-indigo-700 shadow-sm transition hover:border-indigo-300 hover:bg-indigo-50">
+                        {{ __('إدارة المستخدمين') }}
+                    </a>
+                    <a href="{{ route('admin.services.index') }}"
+                        class="rounded-xl border border-gray-200 bg-white p-5 font-semibold text-indigo-700 shadow-sm transition hover:border-indigo-300 hover:bg-indigo-50">
+                        {{ __('إدارة الخدمات') }}
+                    </a>
+                    <a href="{{ route('admin.grades.index') }}"
+                        class="rounded-xl border border-gray-200 bg-white p-5 font-semibold text-indigo-700 shadow-sm transition hover:border-indigo-300 hover:bg-indigo-50">
+                        {{ __('إدارة الصفوف') }}
+                    </a>
+                </div>
+            </section>
+        @else
+            <section class="mt-8 rounded-xl bg-white p-6 shadow-sm sm:p-8">
+                <h2 class="text-xl font-bold">{{ __('مرحبًا بك') }}</h2>
+                <p class="mt-3 text-gray-600">{{ __('نتمنى لك يومًا موفقًا.') }}</p>
+            </section>
+        @endif
     </main>
 </body>
 </html>
