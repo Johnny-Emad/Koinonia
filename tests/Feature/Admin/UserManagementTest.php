@@ -2,9 +2,9 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Models\Service;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Hash;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
@@ -45,38 +45,18 @@ class UserManagementTest extends TestCase
             ->assertDontSee('remember_token');
     }
 
-    public function test_admin_can_create_a_servant_with_a_hashed_password_and_one_role(): void
+    public function test_dashboard_does_not_expose_admin_servant_account_creation(): void
     {
         $admin = $this->createAdmin();
-        $this->createRole('Servant');
-
-        $this->actingAs($admin)
-            ->get(route('admin.users.create'))
-            ->assertOk()
-            ->assertSee('name="role"', false)
-            ->assertSee('name="password"', false);
-
-        $response = $this->actingAs($admin)->post(route('admin.users.store'), [
-            'name' => 'New Servant',
-            'email' => 'new-servant@example.test',
-            'phone' => '',
+        $this->actingAs($admin)->get('/admin/users/create')->assertMethodNotAllowed();
+        $this->actingAs($admin)->post('/admin/users', [
+            'name' => 'New User',
+            'email' => 'new-user@example.test',
             'password' => 'new-secret-password',
-            'role' => 'Servant',
-            'roles' => ['Admin'],
-            'is_active' => false,
-        ]);
-
-        $response->assertRedirect(route('admin.users.index'))
-            ->assertSessionHas('success');
-
-        $user = User::query()->where('email', 'new-servant@example.test')->firstOrFail();
-        $this->assertTrue(Hash::check('new-secret-password', $user->password));
-        $this->assertTrue($user->is_active);
-        $this->assertNull($user->phone);
-        $this->assertSame(['Servant'], $user->getRoleNames()->all());
+        ])->assertMethodNotAllowed();
     }
 
-    public function test_admin_can_edit_user_details_and_role_without_changing_password(): void
+    public function test_admin_can_edit_servant_details_without_changing_password_or_role(): void
     {
         $admin = $this->createAdmin();
         $servantRole = $this->createRole('Servant');
@@ -91,7 +71,6 @@ class UserManagementTest extends TestCase
         $this->actingAs($admin)
             ->get(route('admin.users.edit', $user))
             ->assertOk()
-            ->assertSee('name="role"', false)
             ->assertSee('name="password"', false);
 
         $response = $this->actingAs($admin)->put(route('admin.users.update', $user), [
@@ -109,7 +88,7 @@ class UserManagementTest extends TestCase
         $this->assertSame('updated-name@example.test', $user->email);
         $this->assertSame('555-0102', $user->phone);
         $this->assertSame($originalPassword, $user->getRawOriginal('password'));
-        $this->assertSame(['Admin'], $user->getRoleNames()->all());
+        $this->assertSame(['Servant'], $user->getRoleNames()->all());
     }
 
     public function test_user_management_does_not_expose_a_user_deletion_route(): void
@@ -146,7 +125,7 @@ class UserManagementTest extends TestCase
         $this->assertSame('same-email@example.test', $user->fresh()->email);
     }
 
-    public function test_admin_can_activate_and_deactivate_another_user(): void
+    public function test_admin_can_deactivate_another_servant_but_not_activate_directly(): void
     {
         $admin = $this->createAdmin();
         $user = User::factory()->create(['is_active' => true]);
@@ -162,10 +141,9 @@ class UserManagementTest extends TestCase
         $this->assertSame($originalEmail, $user->email);
 
         $this->patch(route('admin.users.status', $user), ['is_active' => '1'])
-            ->assertRedirect()
-            ->assertSessionHas('success');
+            ->assertSessionHasErrors('is_active');
 
-        $this->assertTrue($user->fresh()->is_active);
+        $this->assertFalse($user->fresh()->is_active);
     }
 
     public function test_inactive_users_cannot_log_in(): void
@@ -187,6 +165,8 @@ class UserManagementTest extends TestCase
     {
         $servant = User::factory()->create();
         $servant->assignRole($this->createRole('Servant'));
+        $service = Service::create(['name' => 'Preparatory', 'slug' => 'preparatory']);
+        $servant->services()->attach($service);
 
         $this->actingAs($servant)
             ->get(route('admin.users.index'))
@@ -205,7 +185,7 @@ class UserManagementTest extends TestCase
 
         $this->actingAs($admin)
             ->patch(route('admin.users.status', $admin), ['is_active' => '0'])
-            ->assertSessionHasErrors('is_active');
+            ->assertForbidden();
 
         $this->assertTrue($admin->fresh()->is_active);
     }
@@ -221,7 +201,7 @@ class UserManagementTest extends TestCase
                 'phone' => $admin->phone,
                 'role' => 'Servant',
             ])
-            ->assertSessionHasErrors('role');
+            ->assertForbidden();
 
         $this->assertSame(['Admin'], $admin->fresh()->getRoleNames()->all());
     }

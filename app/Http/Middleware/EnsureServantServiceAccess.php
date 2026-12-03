@@ -15,6 +15,13 @@ class EnsureServantServiceAccess
      */
     public function handle(Request $request, Closure $next): Response
     {
+        $user = $request->user();
+        $serviceId = $request->route('service');
+
+        if (! $user?->isAdmin() && ! $user?->hasServiceAccess((int) $serviceId)) {
+            abort(403);
+        }
+
         return $next($request);
     }
 }

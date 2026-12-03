@@ -47,6 +47,9 @@
                 class="w-full rounded-md bg-gray-800 px-4 py-2 font-semibold text-white hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2">
                 {{ __('Log in') }}
             </button>
+            <a href="{{ route('register') }}" class="block text-center text-sm font-medium text-indigo-700 hover:text-indigo-900">
+                {{ __('Request a servant account') }}
+            </a>
         </form>
     </main>
 </body>

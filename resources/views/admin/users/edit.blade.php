@@ -14,7 +14,7 @@
         </a>
         <h1 class="mb-6 mt-3 text-2xl font-semibold">{{ __('Edit user') }}</h1>
         @include('admin.users._feedback')
-        @include('admin.users._form', ['user' => $user, 'roles' => $roles])
+        @include('admin.users._form', ['user' => $user])
     </main>
 </body>
 </html>

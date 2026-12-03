@@ -13,12 +13,10 @@ use Illuminate\View\View;
 
 class UserController extends Controller
 {
-    private const ASSIGNABLE_ROLES = ['Admin', 'Servant'];
-
     public function index(): View
     {
         $users = User::query()
-            ->select(['id', 'name', 'email', 'phone', 'is_active'])
+            ->select(['id', 'name', 'email', 'phone', 'is_active', 'account_status'])
             ->with('roles:id,name')
             ->orderBy('name')
             ->paginate(15);
@@ -26,42 +24,14 @@ class UserController extends Controller
         return view('admin.users.index', ['users' => $users]);
     }
 
-    public function create(): View
-    {
-        return view('admin.users.create', [
-            'user' => new User,
-            'roles' => self::ASSIGNABLE_ROLES,
-        ]);
-    }
-
-    public function store(Request $request): RedirectResponse
-    {
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
-            'phone' => ['nullable', 'string', 'max:255'],
-            'password' => ['required', 'string', 'min:8'],
-            'role' => ['required', Rule::in(self::ASSIGNABLE_ROLES)],
-        ]);
-
-        DB::transaction(function () use ($validated): void {
-            $role = $validated['role'];
-            unset($validated['role']);
-
-            $user = User::create($validated);
-            $user->syncRoles([$role]);
-        });
-
-        return redirect()
-            ->route('admin.users.index')
-            ->with('success', __('User account created successfully.'));
-    }
-
     public function edit(User $user): View
     {
+        if ($user->hasRole('Admin')) {
+            abort(403);
+        }
+
         return view('admin.users.edit', [
             'user' => $user,
-            'roles' => self::ASSIGNABLE_ROLES,
         ]);
     }
 
@@ -72,13 +42,10 @@ class UserController extends Controller
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user)],
             'phone' => ['nullable', 'string', 'max:255'],
             'password' => ['nullable', 'string', 'min:8'],
-            'role' => ['required', Rule::in(self::ASSIGNABLE_ROLES)],
         ]);
 
-        if (auth()->id() === $user->getKey() && $validated['role'] !== 'Admin') {
-            throw ValidationException::withMessages([
-                'role' => __('You cannot remove your own Admin role.'),
-            ]);
+        if ($user->hasRole('Admin')) {
+            abort(403);
         }
 
         DB::transaction(function () use ($user, $validated): void {
@@ -91,7 +58,6 @@ class UserController extends Controller
             }
 
             $user->save();
-            $user->syncRoles([$validated['role']]);
         });
 
         return redirect()
@@ -105,13 +71,24 @@ class UserController extends Controller
             'is_active' => ['required', 'boolean'],
         ]);
 
-        if (auth()->id() === $user->getKey() && ! $request->boolean('is_active')) {
+        if ($user->hasRole('Admin')) {
+            abort(403);
+        }
+
+        if ((bool) $validated['is_active']) {
             throw ValidationException::withMessages([
-                'is_active' => __('You cannot deactivate your own account.'),
+                'is_active' => __('Accounts must be reactivated through a new approved application.'),
             ]);
         }
 
-        $user->update(['is_active' => $validated['is_active']]);
+        DB::transaction(function () use ($user): void {
+            $user->update([
+                'is_active' => false,
+                'account_status' => 'deactivated',
+            ]);
+            $user->services()->detach();
+            $user->setRelation('services', collect());
+        });
 
         return back()->with('success', __('User account status updated successfully.'));
     }

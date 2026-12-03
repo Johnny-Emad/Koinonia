@@ -1,5 +1,5 @@
 <form method="POST"
-    action="{{ $user->exists ? route('admin.users.update', $user) : route('admin.users.store') }}"
+    action="{{ route('admin.users.update', $user) }}"
     class="space-y-5 rounded-lg bg-white p-6 shadow sm:p-8">
     @csrf
     @if ($user->exists)
@@ -31,23 +31,6 @@
             autocomplete="tel"
             class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
         @error('phone')
-            <p class="mt-1 text-sm text-red-700">{{ $message }}</p>
-        @enderror
-    </div>
-
-    <div>
-        <label for="role" class="mb-1 block text-sm font-medium">{{ __('Role') }}</label>
-        <select id="role" name="role" required
-            class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
-            @foreach ($roles as $assignableRole)
-                <option value="{{ $assignableRole }}"
-                    @selected(old('role', $user->exists ? $user->getRoleNames()->first() : 'Servant') === $assignableRole)
-                    @disabled($user->exists && $user->id === auth()->id() && $assignableRole !== 'Admin')>
-                    {{ $assignableRole }}
-                </option>
-            @endforeach
-        </select>
-        @error('role')
             <p class="mt-1 text-sm text-red-700">{{ $message }}</p>
         @enderror
     </div>

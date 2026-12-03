@@ -16,10 +16,12 @@
                 </a>
                 <h1 class="mt-2 text-2xl font-semibold">{{ __('User management') }}</h1>
             </div>
-            <a href="{{ route('admin.users.create') }}"
-                class="inline-flex items-center justify-center rounded-md bg-gray-800 px-4 py-2 text-sm font-semibold text-white hover:bg-gray-700">
-                {{ __('Create user') }}
-            </a>
+            <div class="flex gap-3">
+                <a href="{{ route('admin.applications.index') }}"
+                    class="inline-flex items-center justify-center rounded-md bg-gray-800 px-4 py-2 text-sm font-semibold text-white hover:bg-gray-700">
+                    {{ __('Applications') }}
+                </a>
+            </div>
         </header>
 
         @include('admin.users._feedback')
@@ -44,33 +46,30 @@
                             <td class="whitespace-nowrap px-6 py-4">{{ $user->phone ?: '—' }}</td>
                             <td class="whitespace-nowrap px-6 py-4">{{ $user->roles->first()?->name ?? '—' }}</td>
                             <td class="whitespace-nowrap px-6 py-4">
-                                @if ($user->is_active)
-                                    <span class="rounded-full bg-green-100 px-2.5 py-1 text-xs font-medium text-green-800">
-                                        {{ __('Active') }}
-                                    </span>
-                                @else
-                                    <span class="rounded-full bg-gray-200 px-2.5 py-1 text-xs font-medium text-gray-700">
-                                        {{ __('Inactive') }}
-                                    </span>
-                                @endif
+                                <span class="rounded-full px-2.5 py-1 text-xs font-medium
+                                    {{ $user->account_status === 'active' ? 'bg-green-100 text-green-800' : 'bg-gray-200 text-gray-700' }}">
+                                    {{ ucfirst(__($user->account_status ?: ($user->is_active ? 'active' : 'deactivated'))) }}
+                                </span>
                             </td>
                             <td class="whitespace-nowrap px-6 py-4">
                                 <div class="flex items-center gap-3">
-                                    <a href="{{ route('admin.users.edit', $user) }}"
-                                        class="font-medium text-indigo-700 hover:text-indigo-900">
-                                        {{ __('Edit') }}
-                                    </a>
-                                    @if ($user->id !== auth()->id() || ! $user->is_active)
-                                        <form method="POST" action="{{ route('admin.users.status', $user) }}">
-                                            @csrf
-                                            @method('PATCH')
-                                            <input type="hidden" name="is_active" value="{{ $user->is_active ? '0' : '1' }}">
-                                            <button type="submit" class="font-medium text-gray-700 hover:text-gray-900">
-                                                {{ $user->is_active ? __('Deactivate') : __('Activate') }}
-                                            </button>
-                                        </form>
+                                    @if (! $user->hasRole('Admin'))
+                                        <a href="{{ route('admin.users.edit', $user) }}"
+                                            class="font-medium text-indigo-700 hover:text-indigo-900">
+                                            {{ __('Edit') }}
+                                        </a>
+                                        @if ($user->is_active)
+                                            <form method="POST" action="{{ route('admin.users.status', $user) }}">
+                                                @csrf
+                                                @method('PATCH')
+                                                <input type="hidden" name="is_active" value="0">
+                                                <button type="submit" class="font-medium text-gray-700 hover:text-gray-900">
+                                                    {{ __('Deactivate') }}
+                                                </button>
+                                            </form>
+                                        @endif
                                     @else
-                                        <span class="text-xs text-gray-500">{{ __('Current account') }}</span>
+                                        <span class="text-xs text-gray-500">{{ __('Protected Admin account') }}</span>
                                     @endif
                                 </div>
                             </td>

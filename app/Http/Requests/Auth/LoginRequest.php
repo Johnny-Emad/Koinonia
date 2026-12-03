@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Models\User;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -35,10 +36,13 @@ class LoginRequest extends FormRequest
     {
         $this->ensureIsNotRateLimited();
 
-        if (! Auth::attempt(
-            $this->only('email', 'password') + ['is_active' => true],
-            $this->boolean('remember'),
-        )) {
+        $credentials = $this->only('email', 'password');
+
+        $user = User::query()->where('email', $this->string('email')->toString())->first();
+        if (! $user
+            || ! $user->isActiveAccount()
+            || ($user->hasRole('Servant') && (! $user->hasRole('Admin') && $user->services()->exists() === false))
+            || ! Auth::attempt($credentials, $this->boolean('remember'))) {
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([

@@ -13,7 +13,13 @@ return new class extends Migration
     {
         Schema::create('servant_applications', function (Blueprint $table) {
             $table->id();
+            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
+            $table->string('status')->default('pending');
+            $table->foreignId('decided_by')->nullable()->constrained('users')->nullOnDelete();
+            $table->timestamp('decided_at')->nullable();
+            $table->text('rejection_reason')->nullable();
             $table->timestamps();
+            $table->index(['user_id', 'status']);
         });
     }
 
