@@ -11,95 +11,290 @@
     <link rel="shortcut icon" href="{{ asset('favicon.png') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-screen bg-gray-50 text-gray-900 antialiased">
+<body class="min-h-screen bg-bg text-text-primary antialiased">
 
-    {{-- ── Top navigation bar ──────────────────────────────── --}}
-    <nav class="border-b border-border bg-white shadow-sm">
-        <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
+    {{-- ══════════════════════════════════════════════════════════
+         SIDEBAR (right, RTL)
+    ══════════════════════════════════════════════════════════ --}}
 
-            {{-- Brand: logo + church name --}}
+    {{-- Mobile backdrop --}}
+    <div
+        id="sidebar-backdrop"
+        class="fixed inset-0 z-20 bg-brand-950/50 backdrop-blur-sm transition-opacity duration-300 opacity-0 pointer-events-none lg:hidden"
+        aria-hidden="true"
+        onclick="closeSidebar()"
+    ></div>
+
+    {{-- Sidebar panel --}}
+    <aside
+        id="sidebar"
+        class="fixed top-0 right-0 z-30 flex h-full w-64 flex-col bg-white border-s border-border shadow-xl
+               translate-x-full transition-transform duration-300 ease-in-out
+               lg:translate-x-0 lg:shadow-none"
+        aria-label="القائمة الرئيسية"
+    >
+        {{-- ── A. Branding ──────────────────────────────────────── --}}
+        <div class="flex shrink-0 items-center gap-3 border-b border-border px-5 py-4">
             <a href="{{ auth()->check() ? route('dashboard') : url('/') }}"
-               class="group flex shrink-0 items-center gap-2.5"
+               class="group flex items-center gap-3"
+               aria-label="{{ config('app.name') }}">
+                <div class="flex shrink-0 items-center justify-center rounded-xl bg-brand-50 p-1.5
+                            ring-1 ring-brand-200 transition duration-200 group-hover:ring-brand-400">
+                    <img
+                        src="{{ asset('logo.png') }}"
+                        alt="شعار الكنيسة"
+                        class="size-9 object-contain"
+                        width="36" height="36"
+                    >
+                </div>
+                <span class="text-sm font-bold leading-snug text-brand-900">
+                    كنيسة مارجرجس<br>أبو سيفين
+                </span>
+            </a>
+        </div>
+
+        {{-- ── Scrollable nav area ──────────────────────────────── --}}
+        <nav class="flex flex-1 flex-col gap-6 overflow-y-auto px-3 py-5" aria-label="التنقل">
+
+            @auth
+                {{-- ── B. Main Navigation ────────────────────────── --}}
+                <section>
+                    <p class="mb-1.5 px-2 text-xs font-semibold uppercase tracking-widest text-text-muted">
+                        القائمة
+                    </p>
+                    <ul class="space-y-0.5" role="list">
+                        <li>
+                            <a href="{{ route('dashboard') }}"
+                               class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition
+                                      {{ request()->routeIs('dashboard') ? 'bg-brand-100 text-brand-900' : 'text-text-secondary hover:bg-brand-50 hover:text-brand-900' }}">
+                                {{-- Dashboard icon --}}
+                                <svg class="size-4 shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                    <path fill-rule="evenodd" d="M9.293 2.293a1 1 0 0 1 1.414 0l7 7A1 1 0 0 1 17 11h-1v6a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1v-3a1 1 0 0 0-1-1H9a1 1 0 0 0-1 1v3a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-6H3a1 1 0 0 1-.707-1.707l7-7Z" clip-rule="evenodd"/>
+                                </svg>
+                                لوحة التحكم
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ route('admin.students.index') }}"
+                               class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition
+                                      {{ request()->routeIs('admin.students.*') ? 'bg-brand-100 text-brand-900' : 'text-text-secondary hover:bg-brand-50 hover:text-brand-900' }}">
+                                {{-- Users/people icon --}}
+                                <svg class="size-4 shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                    <path d="M7 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM14.5 9a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM1.615 16.428a1.224 1.224 0 0 1-.569-1.175 6.002 6.002 0 0 1 11.908 0c.058.467-.172.92-.57 1.174A9.953 9.953 0 0 1 7 18a9.953 9.953 0 0 1-5.385-1.572ZM14.5 16h-.106c.07-.297.088-.611.048-.933a7.47 7.47 0 0 0-1.588-3.755 4.502 4.502 0 0 1 5.874 2.636.818.818 0 0 1-.36.98A7.465 7.465 0 0 1 14.5 16Z"/>
+                                </svg>
+                                المخدومون
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ route('admin.attendance.index') }}"
+                               class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition
+                                      {{ request()->routeIs('admin.attendance.*') ? 'bg-brand-100 text-brand-900' : 'text-text-secondary hover:bg-brand-50 hover:text-brand-900' }}">
+                                {{-- Calendar/check icon --}}
+                                <svg class="size-4 shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                    <path fill-rule="evenodd" d="M5.75 2a.75.75 0 0 1 .75.75V4h7V2.75a.75.75 0 0 1 1.5 0V4h.25A2.75 2.75 0 0 1 18 6.75v8.5A2.75 2.75 0 0 1 15.25 18H4.75A2.75 2.75 0 0 1 2 15.25v-8.5A2.75 2.75 0 0 1 4.75 4H5V2.75A.75.75 0 0 1 5.75 2Zm-1 5.5c-.69 0-1.25.56-1.25 1.25v6.5c0 .69.56 1.25 1.25 1.25h10.5c.69 0 1.25-.56 1.25-1.25v-6.5c0-.69-.56-1.25-1.25-1.25H4.75Z" clip-rule="evenodd"/>
+                                    <path d="M6.75 10a.75.75 0 0 1 .75-.75h5a.75.75 0 0 1 0 1.5h-5A.75.75 0 0 1 6.75 10Zm0 2.5a.75.75 0 0 1 .75-.75h3a.75.75 0 0 1 0 1.5h-3a.75.75 0 0 1-.75-.75Z"/>
+                                </svg>
+                                الحضور
+                            </a>
+                        </li>
+
+                        @if (auth()->user()->hasRole('Admin'))
+                            <li>
+                                <a href="{{ route('admin.users.index') }}"
+                                   class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition
+                                          {{ request()->routeIs('admin.users.*') || request()->routeIs('admin.applications.*') ? 'bg-brand-100 text-brand-900' : 'text-text-secondary hover:bg-brand-50 hover:text-brand-900' }}">
+                                    {{-- Shield/servant icon --}}
+                                    <svg class="size-4 shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                        <path fill-rule="evenodd" d="M9.661 2.237a.531.531 0 0 1 .678 0 11.947 11.947 0 0 0 7.078 2.749.5.5 0 0 1 .479.425c.069.52.104 1.05.104 1.589 0 5.162-3.26 9.563-7.834 11.256a.48.48 0 0 1-.332 0C5.26 16.564 2 12.163 2 7c0-.538.035-1.069.104-1.589a.5.5 0 0 1 .48-.425 11.947 11.947 0 0 0 7.077-2.749Z" clip-rule="evenodd"/>
+                                    </svg>
+                                    الخدام
+                                </a>
+                            </li>
+                            <li>
+                                <a href="{{ route('admin.services.index') }}"
+                                   class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition
+                                          {{ request()->routeIs('admin.services.*') || request()->routeIs('admin.grades.*') ? 'bg-brand-100 text-brand-900' : 'text-text-secondary hover:bg-brand-50 hover:text-brand-900' }}">
+                                    {{-- Cog/settings icon --}}
+                                    <svg class="size-4 shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                        <path fill-rule="evenodd" d="M8.34 1.804A1 1 0 0 1 9.32 1h1.36a1 1 0 0 1 .98.804l.295 1.473c.497.144.971.342 1.416.587l1.25-.834a1 1 0 0 1 1.262.125l.962.962a1 1 0 0 1 .125 1.262l-.834 1.25c.245.445.443.919.587 1.416l1.473.294a1 1 0 0 1 .804.98v1.361a1 1 0 0 1-.804.98l-1.473.295a6.95 6.95 0 0 1-.587 1.416l.834 1.25a1 1 0 0 1-.125 1.262l-.962.962a1 1 0 0 1-1.262.125l-1.25-.834a6.953 6.953 0 0 1-1.416.587l-.294 1.473a1 1 0 0 1-.98.804H9.32a1 1 0 0 1-.98-.804l-.295-1.473a6.957 6.957 0 0 1-1.416-.587l-1.25.834a1 1 0 0 1-1.262-.125l-.962-.962a1 1 0 0 1-.125-1.262l.834-1.25a6.957 6.957 0 0 1-.587-1.416l-1.473-.294A1 1 0 0 1 1 10.68V9.32a1 1 0 0 1 .804-.98l1.473-.295c.144-.497.342-.971.587-1.416l-.834-1.25a1 1 0 0 1 .125-1.262l.962-.962A1 1 0 0 1 5.38 3.03l1.25.834a6.957 6.957 0 0 1 1.416-.587l.294-1.473ZM13 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" clip-rule="evenodd"/>
+                                    </svg>
+                                    الخدمات والصفوف
+                                </a>
+                            </li>
+                        @endif
+                    </ul>
+                </section>
+
+                {{-- ── C. Quick Access ───────────────────────────── --}}
+                <section>
+                    <p class="mb-1.5 px-2 text-xs font-semibold uppercase tracking-widest text-text-muted">
+                        وصول سريع
+                    </p>
+                    <ul class="space-y-0.5" role="list">
+                        <li>
+                            <a href="{{ route('admin.students.create') }}"
+                               class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition
+                                      text-text-secondary hover:bg-brand-50 hover:text-brand-900">
+                                <svg class="size-4 shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                    <path d="M11 5a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM2.615 16.428a1.224 1.224 0 0 1-.569-1.175 6.002 6.002 0 0 1 11.908 0c.058.467-.172.92-.57 1.174A9.953 9.953 0 0 1 8 18a9.953 9.953 0 0 1-5.385-1.572ZM16.25 5.75a.75.75 0 0 0-1.5 0v2h-2a.75.75 0 0 0 0 1.5h2v2a.75.75 0 0 0 1.5 0v-2h2a.75.75 0 0 0 0-1.5h-2v-2Z"/>
+                                </svg>
+                                إضافة مخدوم
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ route('admin.attendance.create') }}"
+                               class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition
+                                      text-text-secondary hover:bg-brand-50 hover:text-brand-900">
+                                <svg class="size-4 shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                    <path d="M10.75 4.75a.75.75 0 0 0-1.5 0v4.5h-4.5a.75.75 0 0 0 0 1.5h4.5v4.5a.75.75 0 0 0 1.5 0v-4.5h4.5a.75.75 0 0 0 0-1.5h-4.5v-4.5Z"/>
+                                </svg>
+                                تسجيل حضور
+                            </a>
+                        </li>
+                        @if (auth()->user()->hasRole('Admin'))
+                            <li>
+                                <a href="{{ route('admin.applications.index') }}"
+                                   class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition
+                                          {{ request()->routeIs('admin.applications.*') ? 'bg-brand-100 text-brand-900' : 'text-text-secondary hover:bg-brand-50 hover:text-brand-900' }}">
+                                    <svg class="size-4 shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                        <path fill-rule="evenodd" d="M4 4a2 2 0 0 1 2-2h4.586A2 2 0 0 1 12 2.586L15.414 6A2 2 0 0 1 16 7.414V16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4Zm2 6a1 1 0 0 1 1-1h6a1 1 0 1 1 0 2H7a1 1 0 0 1-1-1Zm1 3a1 1 0 1 0 0 2h4a1 1 0 1 0 0-2H7Z" clip-rule="evenodd"/>
+                                    </svg>
+                                    طلبات الخدام
+                                </a>
+                            </li>
+                            <li>
+                                <a href="{{ route('admin.grades.index') }}"
+                                   class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition
+                                          {{ request()->routeIs('admin.grades.*') ? 'bg-brand-100 text-brand-900' : 'text-text-secondary hover:bg-brand-50 hover:text-brand-900' }}">
+                                    <svg class="size-4 shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                        <path d="M10.75 16.82A7.462 7.462 0 0 1 10 17c-.25 0-.498-.012-.742-.032V14h1.5v2.82ZM5.5 11.03V14h3v-3.14a7.03 7.03 0 0 0 3 0V14h3v-2.97c1.19-.562 2-1.59 2-2.78C16.5 6.11 13.6 4 10 4S3.5 6.11 3.5 8.25c0 1.19.81 2.218 2 2.78Z"/>
+                                    </svg>
+                                    إدارة الصفوف
+                                </a>
+                            </li>
+                        @endif
+                    </ul>
+                </section>
+            @endauth
+
+        </nav>
+
+        {{-- ── D. Authenticated user profile ───────────────────── --}}
+        @auth
+            <div class="shrink-0 border-t border-border bg-parchment-50 px-4 py-3">
+                <div class="flex items-center gap-3">
+                    {{-- Avatar with initials --}}
+                    <div class="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-700 text-sm font-bold text-white select-none">
+                        {{ mb_substr(auth()->user()->name, 0, 1) }}
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <p class="truncate text-sm font-semibold text-text-primary">{{ auth()->user()->name }}</p>
+                        <p class="text-xs text-text-muted">
+                            {{ auth()->user()->hasRole('Admin') ? 'مسؤول النظام' : 'خادم' }}
+                        </p>
+                    </div>
+                    {{-- Logout --}}
+                    <form method="POST" action="{{ route('logout') }}" class="shrink-0">
+                        @csrf
+                        <button
+                            type="submit"
+                            title="تسجيل الخروج"
+                            class="flex items-center justify-center rounded-lg p-2 text-text-muted transition
+                                   hover:bg-brand-100 hover:text-brand-800"
+                            aria-label="تسجيل الخروج"
+                        >
+                            <svg class="size-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                <path fill-rule="evenodd" d="M3 4.25A2.25 2.25 0 0 1 5.25 2h5.5A2.25 2.25 0 0 1 13 4.25v2a.75.75 0 0 1-1.5 0v-2a.75.75 0 0 0-.75-.75h-5.5a.75.75 0 0 0-.75.75v11.5c0 .414.336.75.75.75h5.5a.75.75 0 0 0 .75-.75v-2a.75.75 0 0 1 1.5 0v2A2.25 2.25 0 0 1 10.75 18h-5.5A2.25 2.25 0 0 1 3 15.75V4.25Z" clip-rule="evenodd"/>
+                                <path fill-rule="evenodd" d="M6 10a.75.75 0 0 1 .75-.75h9.546l-1.048-.943a.75.75 0 1 1 1.004-1.114l2.5 2.25a.75.75 0 0 1 0 1.114l-2.5 2.25a.75.75 0 1 1-1.004-1.114l1.048-.943H6.75A.75.75 0 0 1 6 10Z" clip-rule="evenodd"/>
+                            </svg>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        @endauth
+    </aside>
+
+    {{-- ══════════════════════════════════════════════════════════
+         MAIN CONTENT (shifted left of sidebar on desktop)
+    ══════════════════════════════════════════════════════════ --}}
+    <div class="flex min-h-screen flex-col lg:pe-64">
+
+        {{-- ── Mobile top bar ───────────────────────────────────── --}}
+        <header class="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-border
+                        bg-white px-4 py-3 shadow-sm lg:hidden">
+            <a href="{{ auth()->check() ? route('dashboard') : url('/') }}"
+               class="flex items-center gap-2.5"
                aria-label="{{ config('app.name') }}">
                 <img
                     src="{{ asset('logo.png') }}"
                     alt="شعار الكنيسة"
-                    class="size-8 rounded-lg object-contain ring-1 ring-brand-200
-                           transition duration-200 group-hover:ring-brand-400 sm:size-9"
-                    width="36" height="36"
+                    class="size-8 rounded-lg object-contain ring-1 ring-brand-200"
+                    width="32" height="32"
                 >
-                <span class="hidden text-sm font-bold leading-tight text-brand-900 sm:block sm:max-w-[180px] md:max-w-none">
-                    {{ config('app.name') }}
+                <span class="text-sm font-bold text-brand-900">
+                    كنيسة مارجرجس أبو سيفين
                 </span>
             </a>
 
-            {{-- Navigation links --}}
-            @auth
-                <div class="flex items-center gap-1 overflow-x-auto sm:gap-2">
-                    <a href="{{ route('dashboard') }}"
-                       class="shrink-0 rounded-md px-2.5 py-1.5 text-sm font-medium text-brand-800
-                              transition hover:bg-brand-50 hover:text-brand-900
-                              {{ request()->routeIs('dashboard') ? 'bg-brand-50 text-brand-900' : '' }}">
-                        لوحة التحكم
-                    </a>
-                    <a href="{{ route('admin.students.index') }}"
-                       class="shrink-0 rounded-md px-2.5 py-1.5 text-sm font-medium text-gray-600
-                              transition hover:bg-brand-50 hover:text-brand-900
-                              {{ request()->routeIs('admin.students.*') ? 'bg-brand-50 text-brand-900' : '' }}">
-                        المخدومون
-                    </a>
-                    <a href="{{ route('admin.attendance.index') }}"
-                       class="shrink-0 rounded-md px-2.5 py-1.5 text-sm font-medium text-gray-600
-                              transition hover:bg-brand-50 hover:text-brand-900
-                              {{ request()->routeIs('admin.attendance.*') ? 'bg-brand-50 text-brand-900' : '' }}">
-                        الحضور
-                    </a>
-                    @if (auth()->user()->hasRole('Admin'))
-                        <a href="{{ route('admin.users.index') }}"
-                           class="shrink-0 rounded-md px-2.5 py-1.5 text-sm font-medium text-gray-600
-                                  transition hover:bg-brand-50 hover:text-brand-900
-                                  {{ request()->routeIs('admin.users.*') || request()->routeIs('admin.applications.*') ? 'bg-brand-50 text-brand-900' : '' }}">
-                            الخدام
-                        </a>
-                        <a href="{{ route('admin.services.index') }}"
-                           class="shrink-0 rounded-md px-2.5 py-1.5 text-sm font-medium text-gray-600
-                                  transition hover:bg-brand-50 hover:text-brand-900
-                                  {{ request()->routeIs('admin.services.*') || request()->routeIs('admin.grades.*') ? 'bg-brand-50 text-brand-900' : '' }}">
-                            الخدمات
-                        </a>
-                    @endif
-                </div>
+            {{-- Hamburger button --}}
+            <button
+                type="button"
+                onclick="openSidebar()"
+                class="rounded-lg p-2 text-text-secondary transition hover:bg-brand-50 hover:text-brand-800"
+                aria-label="فتح القائمة"
+                aria-controls="sidebar"
+                aria-expanded="false"
+                id="menu-toggle"
+            >
+                <svg class="size-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"/>
+                </svg>
+            </button>
+        </header>
 
-                {{-- User greeting + Logout --}}
-                <div class="flex shrink-0 items-center gap-3">
-                    <span class="hidden text-sm text-text-muted sm:block">
-                        مرحبًا، {{ auth()->user()->name }}
-                    </span>
-                    <form method="POST" action="{{ route('logout') }}">
-                        @csrf
-                        <button type="submit"
-                            class="inline-flex items-center gap-1.5 rounded-lg border border-brand-200 bg-white
-                                   px-3 py-1.5 text-sm font-semibold text-brand-800
-                                   transition hover:border-brand-400 hover:bg-brand-50 hover:text-brand-900">
-                            خروج
-                        </button>
-                    </form>
-                </div>
-            @endauth
-        </div>
-    </nav>
+        {{-- ── Page content ─────────────────────────────────────── --}}
+        <main {{ $attributes->merge(['class' => 'mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8']) }}>
+            {{ $slot }}
+        </main>
 
-    {{-- ── Page content ─────────────────────────────────────── --}}
-    <main {{ $attributes->merge(['class' => 'mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8']) }}>
-        {{ $slot }}
-    </main>
+        {{-- ── Footer ───────────────────────────────────────────── --}}
+        <footer class="border-t border-border bg-white py-4">
+            <p class="text-center text-xs text-text-muted">
+                {{ config('app.name') }} — نظام إدارة الخدمة
+            </p>
+        </footer>
 
-    {{-- ── Footer ───────────────────────────────────────────── --}}
-    <footer class="mt-auto border-t border-border bg-white py-4">
-        <p class="text-center text-xs text-text-muted">
-            {{ config('app.name') }} — نظام إدارة الخدمة
-        </p>
-    </footer>
+    </div>
+
+    {{-- ══════════════════════════════════════════════════════════
+         Mobile sidebar JavaScript (no framework dependency)
+    ══════════════════════════════════════════════════════════ --}}
+    <script>
+        const sidebar   = document.getElementById('sidebar');
+        const backdrop  = document.getElementById('sidebar-backdrop');
+        const toggle    = document.getElementById('menu-toggle');
+
+        function openSidebar() {
+            sidebar.classList.remove('translate-x-full');
+            backdrop.classList.remove('opacity-0', 'pointer-events-none');
+            backdrop.classList.add('opacity-100');
+            toggle.setAttribute('aria-expanded', 'true');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeSidebar() {
+            sidebar.classList.add('translate-x-full');
+            backdrop.classList.add('opacity-0', 'pointer-events-none');
+            backdrop.classList.remove('opacity-100');
+            toggle.setAttribute('aria-expanded', 'false');
+            document.body.style.overflow = '';
+        }
+
+        // Close on Escape key
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') { closeSidebar(); }
+        });
+    </script>
 
 </body>
 </html>

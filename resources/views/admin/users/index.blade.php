@@ -1,93 +1,80 @@
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>{{ __('Manage users') }} - {{ config('app.name') }}</title>
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
-</head>
-<body class="min-h-screen bg-gray-100 text-gray-900 antialiased">
-    <main class="mx-auto max-w-7xl px-6 py-12">
-        <header class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-                <a href="{{ route('dashboard') }}" class="text-sm font-medium text-indigo-700 hover:text-indigo-900">
-                    {{ __('Dashboard') }}
-                </a>
-                <h1 class="mt-2 text-2xl font-semibold">{{ __('User management') }}</h1>
-            </div>
-            <div class="flex gap-3">
-                <a href="{{ route('admin.applications.index') }}"
-                    class="inline-flex items-center justify-center rounded-md bg-gray-800 px-4 py-2 text-sm font-semibold text-white hover:bg-gray-700">
-                    {{ __('Applications') }}
-                </a>
-            </div>
-        </header>
+@php $title = 'إدارة الخدام'; @endphp
 
-        @include('admin.users._feedback')
+<x-layouts.app :title="$title">
 
-        <div dir="ltr" class="mt-8 overflow-x-auto rounded-lg bg-white shadow">
-            <table dir="rtl" class="min-w-full divide-y divide-gray-200 text-start text-sm">
-                <thead class="bg-gray-50 text-xs font-semibold uppercase tracking-wide text-gray-600">
-                    <tr>
-                        <th scope="col" class="px-6 py-3">{{ __('Name') }}</th>
-                        <th scope="col" class="px-6 py-3">{{ __('Email') }}</th>
-                        <th scope="col" class="px-6 py-3">{{ __('Phone') }}</th>
-                        <th scope="col" class="px-6 py-3">{{ __('Role') }}</th>
-                        <th scope="col" class="px-6 py-3">{{ __('Status') }}</th>
-                        <th scope="col" class="px-6 py-3"><span class="sr-only">{{ __('Actions') }}</span></th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-gray-200">
-                    @forelse ($users as $user)
-                        <tr>
-                            <td class="whitespace-nowrap px-6 py-4 font-medium">{{ $user->name }}</td>
-                            <td dir="ltr" class="whitespace-nowrap px-6 py-4 text-start">{{ $user->email }}</td>
-                            <td dir="ltr" class="whitespace-nowrap px-6 py-4 text-start">{{ $user->phone ?: '—' }}</td>
-                            <td class="whitespace-nowrap px-6 py-4">{{ __($user->roles->first()?->name ?? '—') }}</td>
-                            <td class="whitespace-nowrap px-6 py-4">
-                                <span class="rounded-full px-2.5 py-1 text-xs font-medium
-                                    {{ $user->account_status === 'active' ? 'bg-green-100 text-green-800' : 'bg-gray-200 text-gray-700' }}">
-                                    {{ ucfirst(__($user->account_status ?: ($user->is_active ? 'active' : 'deactivated'))) }}
-                                </span>
-                            </td>
-                            <td class="whitespace-nowrap px-6 py-4">
-                                <div class="flex items-center gap-3">
-                                    @if (! $user->hasRole('Admin'))
-                                        <a href="{{ route('admin.users.edit', $user) }}"
-                                            class="font-medium text-indigo-700 hover:text-indigo-900">
-                                            {{ __('Edit') }}
-                                        </a>
-                                        @if ($user->is_active)
-                                            <form method="POST" action="{{ route('admin.users.status', $user) }}">
-                                                @csrf
-                                                @method('PATCH')
-                                                <input type="hidden" name="is_active" value="0">
-                                                <button type="submit" class="font-medium text-gray-700 hover:text-gray-900">
-                                                    {{ __('Deactivate') }}
-                                                </button>
-                                            </form>
-                                        @endif
-                                    @else
-                                        <span class="text-xs text-gray-500">{{ __('Protected Admin account') }}</span>
+    <header class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <h1 class="text-2xl font-bold text-text-primary">{{ __('إدارة الخدام') }}</h1>
+        <div class="flex gap-3">
+            <a href="{{ route('admin.applications.index') }}"
+                class="inline-flex items-center justify-center rounded-lg border border-border bg-white
+                       px-4 py-2 text-sm font-semibold text-text-secondary shadow-sm transition
+                       hover:border-brand-300 hover:bg-brand-50 hover:text-brand-900">
+                {{ __('طلبات الانضمام') }}
+            </a>
+        </div>
+    </header>
+
+    @include('admin.users._feedback')
+
+    <div dir="ltr" class="mt-6 overflow-x-auto rounded-xl bg-white shadow-sm">
+        <table dir="rtl" class="min-w-full divide-y divide-border text-start text-sm">
+            <thead class="bg-parchment-50 text-xs font-semibold tracking-wide text-text-muted">
+                <tr>
+                    <th scope="col" class="px-6 py-3">{{ __('الاسم') }}</th>
+                    <th scope="col" class="px-6 py-3">{{ __('البريد الإلكتروني') }}</th>
+                    <th scope="col" class="px-6 py-3">{{ __('الهاتف') }}</th>
+                    <th scope="col" class="px-6 py-3">{{ __('الدور') }}</th>
+                    <th scope="col" class="px-6 py-3">{{ __('الحالة') }}</th>
+                    <th scope="col" class="px-6 py-3"><span class="sr-only">{{ __('الإجراءات') }}</span></th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-border">
+                @forelse ($users as $user)
+                    <tr class="transition hover:bg-brand-50/40">
+                        <td class="whitespace-nowrap px-6 py-4 font-medium text-text-primary">{{ $user->name }}</td>
+                        <td dir="ltr" class="whitespace-nowrap px-6 py-4 text-start text-text-secondary">{{ $user->email }}</td>
+                        <td dir="ltr" class="whitespace-nowrap px-6 py-4 text-start text-text-secondary">{{ $user->phone ?: '—' }}</td>
+                        <td class="whitespace-nowrap px-6 py-4 text-text-secondary">{{ __($user->roles->first()?->name ?? '—') }}</td>
+                        <td class="whitespace-nowrap px-6 py-4">
+                            <span class="rounded-full px-2.5 py-1 text-xs font-semibold
+                                {{ $user->account_status === 'active' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-700' }}">
+                                {{ ucfirst(__($user->account_status ?: ($user->is_active ? 'active' : 'deactivated'))) }}
+                            </span>
+                        </td>
+                        <td class="whitespace-nowrap px-6 py-4">
+                            <div class="flex items-center gap-3">
+                                @if (! $user->hasRole('Admin'))
+                                    <a href="{{ route('admin.users.edit', $user) }}"
+                                        class="font-medium text-brand-700 transition hover:text-brand-900">
+                                        {{ __('تعديل') }}
+                                    </a>
+                                    @if ($user->is_active)
+                                        <form method="POST" action="{{ route('admin.users.status', $user) }}">
+                                            @csrf
+                                            @method('PATCH')
+                                            <input type="hidden" name="is_active" value="0">
+                                            <button type="submit" class="font-medium text-text-muted transition hover:text-text-secondary">
+                                                {{ __('تعطيل') }}
+                                            </button>
+                                        </form>
                                     @endif
-                                </div>
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="6" class="px-6 py-10 text-center text-gray-600">
-                                {{ __('No users found.') }}
-                            </td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
+                                @else
+                                    <span class="text-xs text-text-muted">{{ __('حساب محمي') }}</span>
+                                @endif
+                            </div>
+                        </td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="6" class="px-6 py-10 text-center text-text-muted">
+                            {{ __('لا يوجد مستخدمون.') }}
+                        </td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
 
-        <div class="mt-6">
-            {{ $users->links() }}
-        </div>
-    </main>
-</body>
-</html>
+    <div class="mt-6">{{ $users->links() }}</div>
+
+</x-layouts.app>

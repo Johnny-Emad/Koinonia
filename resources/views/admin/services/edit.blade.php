@@ -1,20 +1,19 @@
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>تعديل الخدمة - {{ config('app.name') }}</title>
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
-</head>
-<body class="min-h-screen bg-gray-100 text-gray-900 antialiased">
-    <main class="mx-auto max-w-3xl px-6 py-12">
-        <a href="{{ route('admin.services.index') }}" class="text-sm font-medium text-indigo-700 hover:text-indigo-900">
-            العودة إلى الخدمات
+@php $title = 'تعديل الخدمة'; @endphp
+
+<x-layouts.app :title="$title">
+
+    <header class="mb-6">
+        <a href="{{ route('admin.services.index') }}"
+           class="text-sm font-medium text-brand-700 transition hover:text-brand-900">
+            {{ __('العودة إلى الخدمات') }}
         </a>
-        <h1 class="mb-6 mt-3 text-2xl font-semibold">تعديل الخدمة</h1>
-        @include('admin.users._feedback')
+        <h1 class="mt-2 text-2xl font-bold text-text-primary">{{ __('تعديل الخدمة') }}</h1>
+    </header>
+
+    @include('admin.users._feedback')
+
+    <div class="mt-4 max-w-xl">
         @include('admin.services._form', ['service' => $service])
-    </main>
-</body>
-</html>
+    </div>
+
+</x-layouts.app>

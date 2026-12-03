@@ -122,36 +122,7 @@
             </div>
         </section>
 
-        <section aria-labelledby="dashboard-links" class="mt-8">
-            <h2 id="dashboard-links" class="text-lg font-bold text-text-primary">{{ __('روابط الإدارة السريعة') }}</h2>
-            <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                <a href="{{ route('admin.students.index') }}"
-                    class="rounded-xl border border-border bg-white p-5 font-semibold text-brand-700
-                           shadow-sm transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-900">
-                    {{ __('إدارة المخدومين') }}
-                </a>
-                <a href="{{ route('admin.attendance.index') }}"
-                    class="rounded-xl border border-border bg-white p-5 font-semibold text-brand-700
-                           shadow-sm transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-900">
-                    {{ __('إدارة الحضور') }}
-                </a>
-                <a href="{{ route('admin.users.index') }}"
-                    class="rounded-xl border border-border bg-white p-5 font-semibold text-brand-700
-                           shadow-sm transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-900">
-                    {{ __('إدارة الخدام') }}
-                </a>
-                <a href="{{ route('admin.services.index') }}"
-                    class="rounded-xl border border-border bg-white p-5 font-semibold text-brand-700
-                           shadow-sm transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-900">
-                    {{ __('إدارة الخدمات') }}
-                </a>
-                <a href="{{ route('admin.grades.index') }}"
-                    class="rounded-xl border border-border bg-white p-5 font-semibold text-brand-700
-                           shadow-sm transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-900">
-                    {{ __('إدارة الصفوف') }}
-                </a>
-            </div>
-        </section>
+
 
     @elseif (auth()->user()->hasRole('Servant') && isset($servantDashboard))
 
@@ -224,18 +195,7 @@
             </div>
         </section>
 
-        <section aria-label="{{ __('روابط إدارة الخدمات المصرح بها') }}" class="mt-8 grid gap-3 sm:grid-cols-2">
-            <a href="{{ route('admin.students.index') }}"
-                class="rounded-xl border border-border bg-white p-5 font-semibold text-brand-700
-                       shadow-sm transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-900">
-                {{ __('إدارة المخدومين') }}
-            </a>
-            <a href="{{ route('admin.attendance.index') }}"
-                class="rounded-xl border border-border bg-white p-5 font-semibold text-brand-700
-                       shadow-sm transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-900">
-                {{ __('إدارة الحضور') }}
-            </a>
-        </section>
+
 
     @else
         <section class="rounded-xl bg-white p-6 shadow-sm sm:p-8">
