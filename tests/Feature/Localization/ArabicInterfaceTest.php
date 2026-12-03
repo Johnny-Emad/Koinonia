@@ -23,7 +23,7 @@ class ArabicInterfaceTest extends TestCase
         $this->get('/')
             ->assertOk()
             ->assertSee('<html lang="ar" dir="rtl">', false)
-            ->assertSeeText('كل تفاصيل الخدمة، واضحة وفي مكان واحد.');
+            ->assertSeeText('كنيسة مارجرجس أبو سيفين');
 
         $this->get(route('login'))
             ->assertOk()

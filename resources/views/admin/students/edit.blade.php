@@ -1,25 +1,21 @@
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ __('تعديل بيانات المخدوم') }} - {{ config('app.name') }}</title>
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
-</head>
-<body class="min-h-screen bg-gray-100 text-gray-900 antialiased">
-    <main class="mx-auto max-w-3xl px-6 py-12">
-        <header class="flex items-center justify-between">
-            <div>
-                <a href="{{ route('admin.students.show', $student) }}" class="text-sm font-medium text-indigo-700 hover:text-indigo-900">
-                    {{ __('عرض بيانات المخدوم') }}
-                </a>
-                <h1 class="mt-2 text-2xl font-semibold">{{ __('تعديل بيانات المخدوم') }}</h1>
-            </div>
-        </header>
-        @include('admin.students._feedback')
-        <div class="mt-8">
-            @include('admin.students._form')
+@php $title = 'تعديل بيانات المخدوم'; @endphp
+
+<x-layouts.app :title="$title">
+
+    <header class="mb-6 flex items-center justify-between">
+        <div>
+            <a href="{{ route('admin.students.show', $student) }}"
+               class="text-sm font-medium text-brand-700 transition hover:text-brand-900">
+                {{ __('عرض بيانات المخدوم') }}
+            </a>
+            <h1 class="mt-2 text-2xl font-bold text-text-primary">{{ __('تعديل بيانات المخدوم') }}</h1>
         </div>
-    </main>
-</body>
-</html>
+    </header>
+
+    @include('admin.students._feedback')
+
+    <div class="mt-4">
+        @include('admin.students._form')
+    </div>
+
+</x-layouts.app>
