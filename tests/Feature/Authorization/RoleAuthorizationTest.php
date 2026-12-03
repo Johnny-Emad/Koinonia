@@ -58,6 +58,26 @@ class RoleAuthorizationTest extends TestCase
             ->assertSeeText('Servant content');
     }
 
+    public function test_servant_can_access_dashboard_without_admin_management_links(): void
+    {
+        $servant = User::factory()->create();
+        $servant->assignRole(Role::firstOrCreate([
+            'name' => 'Servant',
+            'guard_name' => 'web',
+        ]));
+
+        $this->actingAs($servant)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertDontSeeText([
+                'إدارة الخدمات',
+                'إدارة الصفوف',
+                'Manage users',
+                'إدارة الطلاب',
+                'إدارة الحضور',
+            ]);
+    }
+
     public function test_admin_receives_forbidden_response_from_servant_route(): void
     {
         $adminRole = Role::create(['name' => 'Admin', 'guard_name' => 'web']);
