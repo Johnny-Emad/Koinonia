@@ -57,12 +57,10 @@ class AttendanceManagementTest extends TestCase
         $presentStudent = Student::factory()->create([
             'grade_id' => $grade->id,
             'full_name' => 'Present Student',
-            'status' => 'active',
         ]);
         $absentStudent = Student::factory()->create([
             'grade_id' => $grade->id,
             'full_name' => 'Absent Student',
-            'status' => 'active',
         ]);
 
         $this->actingAs($admin)
@@ -104,7 +102,6 @@ class AttendanceManagementTest extends TestCase
         $student = Student::factory()->create([
             'grade_id' => $grade->id,
             'full_name' => 'Previously Marked',
-            'status' => 'active',
         ]);
         Attendance::create([
             'student_id' => $student->id,
@@ -190,24 +187,48 @@ class AttendanceManagementTest extends TestCase
         $this->assertDatabaseCount('attendances', 0);
     }
 
-    public function test_inactive_students_cannot_receive_new_attendance_records(): void
+    public function test_all_non_deleted_students_are_attendance_eligible_without_status(): void
     {
         $this->travelTo('2026-12-02 12:00:00');
         $admin = $this->createAdmin();
         $grade = $this->createGrade('Preparatory Service', 'preparatory', 'First Grade');
-        $student = Student::factory()->create([
-            'grade_id' => $grade->id,
-            'status' => 'inactive',
-        ]);
-
         $this->actingAs($admin)
-            ->post(route('admin.attendance.store'), $this->attendancePayload(
-                $grade,
-                [['student_id' => $student->id, 'status' => 'present']]
-            ))
-            ->assertSessionHasErrors('attendance');
+            ->post(route('admin.students.store'), [
+                'full_name' => 'Previously Inactive',
+                'grade_id' => $grade->id,
+                'birth_date' => '2012-05-10',
+                'status' => 'inactive',
+            ])
+            ->assertRedirect(route('admin.students.index'));
 
-        $this->assertDatabaseCount('attendances', 0);
+        $eligibleStudent = Student::query()->where('full_name', 'Previously Inactive')->firstOrFail();
+        $deletedStudent = Student::factory()->create([
+            'grade_id' => $grade->id,
+            'full_name' => 'Soft Deleted',
+        ]);
+        $deletedStudent->delete();
+
+        $this->get(route('admin.attendance.create', [
+            'service_id' => $grade->service_id,
+            'grade_id' => $grade->id,
+            'attendance_date' => '2026-12-01',
+        ]))
+            ->assertOk()
+            ->assertSeeText('Previously Inactive')
+            ->assertDontSeeText('Soft Deleted');
+
+        $this->post(route('admin.attendance.store'), $this->attendancePayload(
+            $grade,
+            [['student_id' => $eligibleStudent->id, 'status' => 'present']]
+        ))
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('attendances', [
+            'student_id' => $eligibleStudent->id,
+            'status' => 'present',
+        ]);
+        $this->assertDatabaseCount('attendances', 1);
     }
 
     public function test_invalid_attendance_status_is_rejected(): void
@@ -273,7 +294,6 @@ class AttendanceManagementTest extends TestCase
         $student = Student::factory()->create(['grade_id' => $grade->id]);
         $newStudent = Student::factory()->create([
             'grade_id' => $grade->id,
-            'status' => 'active',
         ]);
         $attendance = Attendance::create([
             'student_id' => $student->id,

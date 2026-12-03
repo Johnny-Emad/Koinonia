@@ -304,6 +304,7 @@ class ServiceAndGradeManagementTest extends TestCase
         $student = Student::create([
             'grade_id' => $grade->id,
             'full_name' => 'Student Name',
+            'birth_date' => '2012-05-10',
         ]);
 
         $this->actingAs($admin)
@@ -337,6 +338,7 @@ class ServiceAndGradeManagementTest extends TestCase
         Student::create([
             'grade_id' => $grade->id,
             'full_name' => 'Student Name',
+            'birth_date' => '2012-05-10',
         ]);
 
         $this->expectException(QueryException::class);

@@ -42,8 +42,8 @@
                         <p class="mt-3 text-3xl font-bold text-gray-900">{{ $adminDashboard['secondaryStudents'] }}</p>
                     </article>
                     <article class="rounded-xl border-r-4 border-indigo-500 bg-white p-5 shadow-sm">
-                        <h3 class="text-sm font-medium text-gray-600">{{ __('إجمالي الطلاب النشطين') }}</h3>
-                        <p class="mt-3 text-3xl font-bold text-gray-900">{{ $adminDashboard['totalActiveStudents'] }}</p>
+                        <h3 class="text-sm font-medium text-gray-600">{{ __('إجمالي المخدومين') }}</h3>
+                        <p class="mt-3 text-3xl font-bold text-gray-900">{{ $adminDashboard['totalStudents'] }}</p>
                     </article>
                     <article class="rounded-xl border-r-4 border-emerald-500 bg-white p-5 shadow-sm">
                         <h3 class="text-sm font-medium text-gray-600">{{ __('إجمالي حسابات المستخدمين النشطة') }}</h3>
@@ -64,12 +64,12 @@
             </section>
 
             <section aria-labelledby="student-groups" class="mt-8">
-                <h2 id="student-groups" class="text-xl font-bold">{{ __('توزيع الطلاب النشطين') }}</h2>
+                <h2 id="student-groups" class="text-xl font-bold">{{ __('توزيع المخدومين') }}</h2>
                 <div class="mt-4 grid gap-5 lg:grid-cols-2">
                     <article class="rounded-xl bg-white p-5 shadow-sm">
-                        <h3 class="text-lg font-semibold">{{ __('الطلاب حسب الخدمة') }}</h3>
+                        <h3 class="text-lg font-semibold">{{ __('المخدومون حسب الخدمة') }}</h3>
                         <div class="mt-4 divide-y divide-gray-100">
-                            @forelse ($adminDashboard['activeStudentsByService'] as $service)
+                            @forelse ($adminDashboard['studentsByService'] as $service)
                                 <div class="flex items-center justify-between gap-4 py-3">
                                     <span class="font-medium">{{ $service['serviceName'] }}</span>
                                     <span class="rounded-full bg-indigo-50 px-3 py-1 text-sm font-semibold text-indigo-700">
@@ -83,9 +83,9 @@
                     </article>
 
                     <article class="rounded-xl bg-white p-5 shadow-sm">
-                        <h3 class="text-lg font-semibold">{{ __('الطلاب حسب الصف') }}</h3>
+                        <h3 class="text-lg font-semibold">{{ __('المخدومون حسب الصف') }}</h3>
                         <div class="mt-4 divide-y divide-gray-100">
-                            @forelse ($adminDashboard['activeStudentsByGrade'] as $grade)
+                            @forelse ($adminDashboard['studentsByGrade'] as $grade)
                                 <div class="flex items-center justify-between gap-4 py-3">
                                     <div>
                                         <p class="font-medium">{{ $grade['gradeName'] }}</p>
@@ -152,7 +152,7 @@
                 <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     <a href="{{ route('admin.students.index') }}"
                         class="rounded-xl border border-gray-200 bg-white p-5 font-semibold text-indigo-700 shadow-sm transition hover:border-indigo-300 hover:bg-indigo-50">
-                        {{ __('إدارة الطلاب') }}
+                        {{ __('إدارة المخدومين') }}
                     </a>
                     <a href="{{ route('admin.attendance.index') }}"
                         class="rounded-xl border border-gray-200 bg-white p-5 font-semibold text-indigo-700 shadow-sm transition hover:border-indigo-300 hover:bg-indigo-50">

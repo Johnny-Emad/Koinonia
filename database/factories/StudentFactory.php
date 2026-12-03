@@ -21,11 +21,11 @@ class StudentFactory extends Factory
     {
         return [
             'full_name' => fake()->name(),
-            'birth_date' => fake()->optional()->date(),
+            'birth_date' => fake()->dateTimeBetween('-50 years', 'today')->format('Y-m-d'),
             'phone' => fake()->optional()->phoneNumber(),
+            'guardian_phone' => fake()->optional()->phoneNumber(),
             'email' => fake()->optional()->safeEmail(),
             'address' => fake()->optional()->address(),
-            'status' => fake()->randomElement(['active', 'inactive']),
         ];
     }
 }

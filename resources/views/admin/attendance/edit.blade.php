@@ -36,7 +36,7 @@
 
             <dl class="grid gap-4 sm:grid-cols-2">
                 <div>
-                    <dt class="text-sm text-gray-600">الطالب</dt>
+                    <dt class="text-sm text-gray-600">المخدوم</dt>
                     <dd class="mt-1 font-medium">{{ $attendance->student->full_name }}</dd>
                 </div>
                 <div>

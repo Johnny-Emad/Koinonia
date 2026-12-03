@@ -18,10 +18,10 @@ class Student extends Model
         'full_name',
         'birth_date',
         'phone',
+        'guardian_phone',
         'email',
         'address',
         'profile_photo_path',
-        'status',
     ];
 
     protected function casts(): array

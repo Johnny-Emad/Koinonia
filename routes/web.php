@@ -17,6 +17,22 @@ Route::get('/dashboard', [DashboardController::class, 'index'])
     ->middleware(['auth', 'role:Admin|Servant'])
     ->name('dashboard');
 
+Route::middleware(['auth', 'role:Admin'])
+    ->prefix('admin')
+    ->name('admin.')
+    ->group(function () {
+        Route::get('students/deleted', [StudentController::class, 'deleted'])
+            ->name('students.deleted');
+        Route::get('students/{student}/delete', [StudentController::class, 'confirmDestroy'])
+            ->name('students.confirm-destroy');
+        Route::delete('students/{student}', [StudentController::class, 'destroy'])
+            ->name('students.destroy');
+        Route::post('students/{studentId}/undo', [StudentController::class, 'undo'])
+            ->name('students.undo');
+        Route::post('students/{studentId}/restore', [StudentController::class, 'restore'])
+            ->name('students.restore');
+    });
+
 Route::middleware(['auth', 'role:Admin|Servant'])
     ->prefix('admin')
     ->name('admin.')

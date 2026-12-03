@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ __('إدارة الطلاب') }} - {{ config('app.name') }}</title>
+    <title>{{ __('إدارة المخدومين') }} - {{ config('app.name') }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen bg-gray-100 text-gray-900 antialiased">
@@ -13,18 +13,41 @@
                 <a href="{{ route('dashboard') }}" class="text-sm font-medium text-indigo-700 hover:text-indigo-900">
                     {{ __('Dashboard') }}
                 </a>
-                <h1 class="mt-2 text-2xl font-semibold">{{ __('إدارة الطلاب') }}</h1>
+                <h1 class="mt-2 text-2xl font-semibold">{{ __('إدارة المخدومين') }}</h1>
             </div>
-            <a href="{{ route('admin.students.create') }}"
-                class="inline-flex items-center justify-center rounded-md bg-gray-800 px-4 py-2 text-sm font-semibold text-white hover:bg-gray-700">
-                {{ __('إضافة طالب') }}
-            </a>
+            <div class="flex flex-wrap gap-3">
+                @if (auth()->user()->isAdmin())
+                    <a href="{{ route('admin.students.deleted') }}"
+                        class="inline-flex items-center justify-center rounded-md border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">
+                        {{ __('المخدومون المحذوفون') }}
+                    </a>
+                @endif
+                <a href="{{ route('admin.students.create') }}"
+                    class="inline-flex items-center justify-center rounded-md bg-gray-800 px-4 py-2 text-sm font-semibold text-white hover:bg-gray-700">
+                    {{ __('إضافة مخدوم') }}
+                </a>
+            </div>
         </header>
 
         @include('admin.students._feedback')
 
+        @foreach ($undoStudents as $undoStudent)
+            <div class="mt-4 flex flex-col gap-3 rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 sm:flex-row sm:items-center sm:justify-between">
+                <p>
+                    {{ __('تم حذف سجل المخدوم :name من القوائم المعتادة. يمكنك التراجع خلال 30 ثانية.', ['name' => $undoStudent->full_name]) }}
+                </p>
+                <form method="POST" action="{{ route('admin.students.undo', $undoStudent->id) }}">
+                    @csrf
+                    <button type="submit"
+                        class="rounded-md bg-amber-800 px-4 py-2 font-semibold text-white hover:bg-amber-700">
+                        {{ __('تراجع عن الحذف') }}
+                    </button>
+                </form>
+            </div>
+        @endforeach
+
         <form method="GET" action="{{ route('admin.students.index') }}"
-            class="mt-8 grid gap-4 rounded-lg bg-white p-5 shadow sm:grid-cols-2 lg:grid-cols-5">
+            class="mt-8 grid gap-4 rounded-lg bg-white p-5 shadow sm:grid-cols-2 lg:grid-cols-4">
             <div>
                 <label for="search" class="mb-1 block text-sm font-medium">{{ __('البحث بالاسم') }}</label>
                 <input id="search" name="search" type="search" value="{{ $filters['search'] ?? '' }}"
@@ -54,15 +77,6 @@
                     @endforeach
                 </select>
             </div>
-            <div>
-                <label for="status" class="mb-1 block text-sm font-medium">{{ __('الحالة') }}</label>
-                <select id="status" name="status"
-                    class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
-                    <option value="">{{ __('كل الحالات') }}</option>
-                    <option value="active" @selected(($filters['status'] ?? '') === 'active')>{{ __('نشط') }}</option>
-                    <option value="inactive" @selected(($filters['status'] ?? '') === 'inactive')>{{ __('غير نشط') }}</option>
-                </select>
-            </div>
             <div class="flex items-end gap-2">
                 <button type="submit"
                     class="rounded-md bg-gray-800 px-4 py-2 text-sm font-semibold text-white hover:bg-gray-700">
@@ -90,8 +104,6 @@
                         <th scope="col" class="px-6 py-3">{{ __('الاسم') }}</th>
                         <th scope="col" class="px-6 py-3">{{ __('الخدمة') }}</th>
                         <th scope="col" class="px-6 py-3">{{ __('الصف') }}</th>
-                        <th scope="col" class="px-6 py-3">{{ __('الهاتف') }}</th>
-                        <th scope="col" class="px-6 py-3">{{ __('الحالة') }}</th>
                         <th scope="col" class="px-6 py-3"><span class="sr-only">{{ __('Actions') }}</span></th>
                     </tr>
                 </thead>
@@ -105,23 +117,21 @@
                             </td>
                             <td class="whitespace-nowrap px-6 py-4">{{ $student->grade->service->name }}</td>
                             <td class="whitespace-nowrap px-6 py-4">{{ $student->grade->name }}</td>
-                            <td class="whitespace-nowrap px-6 py-4">{{ $student->phone ?: '—' }}</td>
-                            <td class="whitespace-nowrap px-6 py-4">
-                                @if ($student->status === 'active')
-                                    <span class="rounded-full bg-green-100 px-2.5 py-1 text-xs font-medium text-green-800">{{ __('نشط') }}</span>
-                                @else
-                                    <span class="rounded-full bg-gray-200 px-2.5 py-1 text-xs font-medium text-gray-700">{{ __('غير نشط') }}</span>
-                                @endif
-                            </td>
                             <td class="whitespace-nowrap px-6 py-4">
                                 <a href="{{ route('admin.students.edit', $student) }}" class="font-medium text-indigo-700 hover:text-indigo-900">
                                     {{ __('تعديل') }}
                                 </a>
+                                @if (auth()->user()->isAdmin())
+                                    <a href="{{ route('admin.students.confirm-destroy', $student) }}"
+                                        class="ms-3 font-medium text-red-700 hover:text-red-900">
+                                        {{ __('حذف') }}
+                                    </a>
+                                @endif
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="px-6 py-10 text-center text-gray-600">{{ __('لا يوجد طلاب.') }}</td>
+                            <td colspan="4" class="px-6 py-10 text-center text-gray-600">{{ __('لا يوجد مخدومون.') }}</td>
                         </tr>
                     @endforelse
                 </tbody>

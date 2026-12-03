@@ -60,7 +60,7 @@
             <div class="flex items-end">
                 <button type="submit"
                     class="w-full rounded-md bg-gray-800 px-4 py-2 text-sm font-semibold text-white hover:bg-gray-700">
-                    عرض الطلاب
+                    عرض المخدومين
                 </button>
             </div>
         </form>
@@ -77,7 +77,7 @@
                     <table class="mt-4 min-w-full divide-y divide-gray-200 text-right text-sm">
                         <thead class="bg-gray-50 text-xs font-semibold tracking-wide text-gray-600">
                             <tr>
-                                <th scope="col" class="px-6 py-3">الطالب</th>
+                                <th scope="col" class="px-6 py-3">المخدوم</th>
                                 <th scope="col" class="px-6 py-3">الحالة</th>
                                 <th scope="col" class="px-6 py-3"><span class="sr-only">الإجراء</span></th>
                             </tr>
@@ -109,8 +109,8 @@
                     <input type="hidden" name="grade_id" value="{{ $grade->id }}">
                     <input type="hidden" name="attendance_date" value="{{ $attendanceDate }}">
 
-                    <h2 class="text-lg font-semibold">الطلاب غير المسجلين</h2>
-                    <p class="mt-1 text-sm text-gray-600">اختر حاضرًا أو غائبًا لكل طالب قبل الحفظ.</p>
+                    <h2 class="text-lg font-semibold">المخدومون غير المسجلين</h2>
+                    <p class="mt-1 text-sm text-gray-600">اختر حاضرًا أو غائبًا لكل مخدوم قبل الحفظ.</p>
 
                     <div class="mt-4 divide-y divide-gray-200">
                         @foreach ($students as $index => $student)
@@ -141,9 +141,9 @@
                     </button>
                 </form>
             @elseif ($existingAttendances->isEmpty())
-                <p class="mt-6 rounded-lg bg-white p-6 text-center text-gray-600">لا يوجد طلاب نشطون في هذا الصف.</p>
+                <p class="mt-6 rounded-lg bg-white p-6 text-center text-gray-600">لا يوجد مخدومون في هذا الصف.</p>
             @else
-                <p class="mt-6 rounded-lg bg-white p-6 text-center text-gray-600">تم تسجيل حضور جميع الطلاب النشطين لهذا التاريخ.</p>
+                <p class="mt-6 rounded-lg bg-white p-6 text-center text-gray-600">تم تسجيل حضور جميع المخدومين لهذا التاريخ.</p>
             @endif
         @endif
     </main>

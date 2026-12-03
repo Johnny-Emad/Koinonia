@@ -134,7 +134,6 @@ class AttendanceController extends Controller
 
             $students = Student::query()
                 ->where('grade_id', $grade->id)
-                ->where('status', 'active')
                 ->whereNotIn('id', $existingAttendances->pluck('student_id'))
                 ->orderBy('full_name')
                 ->get();
@@ -177,14 +176,13 @@ class AttendanceController extends Controller
             $eligibleStudentIds = Student::query()
                 ->whereIn('id', $studentIds)
                 ->where('grade_id', $validated['grade_id'])
-                ->where('status', 'active')
                 ->lockForUpdate()
                 ->pluck('id')
                 ->map(fn (int $studentId): int => $studentId);
 
             if ($studentIds->diff($eligibleStudentIds)->isNotEmpty()) {
                 throw ValidationException::withMessages([
-                    'attendance' => 'يجب أن يكون جميع الطلاب المختارين نشطين ومنتمين إلى الصف المحدد.',
+                    'attendance' => 'يجب أن يكون جميع المخدومين المختارين غير محذوفين ومنتمين إلى الصف المحدد.',
                 ]);
             }
 
@@ -195,7 +193,7 @@ class AttendanceController extends Controller
 
             if ($existingStudentIds->isNotEmpty()) {
                 throw ValidationException::withMessages([
-                    'attendance' => 'تم تسجيل حضور بعض الطلاب بالفعل في هذا التاريخ. راجع السجلات الحالية.',
+                    'attendance' => 'تم تسجيل حضور بعض المخدومين بالفعل في هذا التاريخ. راجع السجلات الحالية.',
                 ]);
             }
 

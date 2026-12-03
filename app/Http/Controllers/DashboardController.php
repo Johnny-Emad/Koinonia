@@ -36,27 +36,10 @@ class DashboardController extends Controller
                 'studentCount' => (int) $student->student_count,
             ]);
 
-        $activeStudentsByService = Student::query()
+        $studentsByGrade = Student::query()
             ->join('grades', 'students.grade_id', '=', 'grades.id')
             ->join('services', 'grades.service_id', '=', 'services.id')
             ->whereIn('services.id', $serviceIds)
-            ->where('students.status', 'active')
-            ->select('services.id as service_id', 'services.name as service_name')
-            ->selectRaw('COUNT(students.id) as student_count')
-            ->groupBy('services.id', 'services.name')
-            ->orderBy('services.name')
-            ->get()
-            ->map(static fn (Student $student): array => [
-                'serviceId' => (int) $student->service_id,
-                'serviceName' => $student->service_name,
-                'studentCount' => (int) $student->student_count,
-            ]);
-
-        $activeStudentsByGrade = Student::query()
-            ->join('grades', 'students.grade_id', '=', 'grades.id')
-            ->join('services', 'grades.service_id', '=', 'services.id')
-            ->whereIn('services.id', $serviceIds)
-            ->where('students.status', 'active')
             ->select(
                 'grades.id as grade_id',
                 'grades.name as grade_name',
@@ -173,14 +156,11 @@ class DashboardController extends Controller
                         ->whereHas('services', fn ($query) => $query->whereKey($preparatoryServiceId))
                         ->whereHas('services', fn ($query) => $query->whereKey($secondaryServiceId))
                         ->count(),
-                'totalActiveStudents' => Student::query()
-                    ->where('status', 'active')
-                    ->count(),
                 'totalActiveAccounts' => User::query()
                     ->where('is_active', true)
                     ->count(),
-                'activeStudentsByService' => $activeStudentsByService,
-                'activeStudentsByGrade' => $activeStudentsByGrade,
+                'studentsByService' => $studentsByService,
+                'studentsByGrade' => $studentsByGrade,
             ],
         ]);
     }

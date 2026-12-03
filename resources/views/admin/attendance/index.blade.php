@@ -34,7 +34,7 @@
         <form method="GET" action="{{ route('admin.attendance.index') }}"
             class="mt-8 grid gap-4 rounded-lg bg-white p-5 shadow sm:grid-cols-2 lg:grid-cols-5">
             <div>
-                <label for="search" class="mb-1 block text-sm font-medium">اسم الطالب</label>
+                <label for="search" class="mb-1 block text-sm font-medium">اسم المخدوم</label>
                 <input id="search" name="search" type="search" value="{{ $filters['search'] ?? '' }}"
                     class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
             </div>
@@ -87,7 +87,7 @@
                         <th scope="col" class="px-6 py-3">التاريخ</th>
                         <th scope="col" class="px-6 py-3">الخدمة</th>
                         <th scope="col" class="px-6 py-3">الصف</th>
-                        <th scope="col" class="px-6 py-3">الطالب</th>
+                        <th scope="col" class="px-6 py-3">المخدوم</th>
                         <th scope="col" class="px-6 py-3">الحالة</th>
                         <th scope="col" class="px-6 py-3">سجل بواسطة</th>
                         <th scope="col" class="px-6 py-3"><span class="sr-only">الإجراءات</span></th>

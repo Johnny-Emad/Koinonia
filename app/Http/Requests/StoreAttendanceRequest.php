@@ -103,14 +103,13 @@ class StoreAttendanceRequest extends FormRequest
                 $eligibleStudentIds = Student::query()
                     ->whereIn('id', $studentIds)
                     ->where('grade_id', (int) $this->input('grade_id'))
-                    ->where('status', 'active')
                     ->pluck('id')
                     ->map(fn (int $studentId): int => $studentId);
 
                 if ($studentIds->diff($eligibleStudentIds)->isNotEmpty()) {
                     $validator->errors()->add(
                         'attendance',
-                        'يجب أن يكون جميع الطلاب المختارين نشطين ومنتمين إلى الصف المحدد.'
+                        'يجب أن يكون جميع المخدومين المختارين غير محذوفين ومنتمين إلى الصف المحدد.'
                     );
                 }
             },
@@ -124,7 +123,7 @@ class StoreAttendanceRequest extends FormRequest
     {
         return [
             'attendance_date.before_or_equal' => 'لا يمكن تسجيل الحضور بتاريخ مستقبلي.',
-            'attendance.*.student_id.distinct' => 'لا يمكن إضافة الطالب أكثر من مرة في السجل نفسه.',
+            'attendance.*.student_id.distinct' => 'لا يمكن إضافة المخدوم أكثر من مرة في السجل نفسه.',
             'attendance.*.status.in' => 'يجب أن تكون حالة الحضور حاضرًا أو غائبًا.',
         ];
     }

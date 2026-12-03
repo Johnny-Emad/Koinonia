@@ -11,7 +11,7 @@
         <header class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
                 <a href="{{ route('admin.students.index') }}" class="text-sm font-medium text-indigo-700 hover:text-indigo-900">
-                    {{ __('العودة إلى الطلاب') }}
+                    {{ __('العودة إلى المخدومين') }}
                 </a>
                 <h1 class="mt-2 text-2xl font-semibold">{{ $student->full_name }}</h1>
             </div>
@@ -41,12 +41,12 @@
                     <dd class="mt-1">{{ optional($student->birth_date)->format('Y-m-d') ?: '—' }}</dd>
                 </div>
                 <div>
-                    <dt class="text-sm font-medium text-gray-500">{{ __('الحالة') }}</dt>
-                    <dd class="mt-1">{{ $student->status === 'active' ? __('نشط') : __('غير نشط') }}</dd>
+                    <dt class="text-sm font-medium text-gray-500">{{ __('الهاتف الشخصي') }}</dt>
+                    <dd class="mt-1">{{ $student->phone ?: '—' }}</dd>
                 </div>
                 <div>
-                    <dt class="text-sm font-medium text-gray-500">{{ __('الهاتف') }}</dt>
-                    <dd class="mt-1">{{ $student->phone ?: '—' }}</dd>
+                    <dt class="text-sm font-medium text-gray-500">{{ __('هاتف ولي الأمر الإضافي') }}</dt>
+                    <dd class="mt-1">{{ $student->guardian_phone ?: '—' }}</dd>
                 </div>
                 <div>
                     <dt class="text-sm font-medium text-gray-500">{{ __('البريد الإلكتروني') }}</dt>
@@ -62,14 +62,14 @@
         <nav class="mt-6 flex justify-between">
             @if ($previousStudent)
                 <a href="{{ route('admin.students.show', $previousStudent) }}" class="text-sm font-medium text-indigo-700 hover:text-indigo-900">
-                    {{ __('← الطالب السابق') }}
+                    {{ __('← المخدوم السابق') }}
                 </a>
             @else
                 <span></span>
             @endif
             @if ($nextStudent)
                 <a href="{{ route('admin.students.show', $nextStudent) }}" class="text-sm font-medium text-indigo-700 hover:text-indigo-900">
-                    {{ __('الطالب التالي →') }}
+                    {{ __('المخدوم التالي →') }}
                 </a>
             @endif
         </nav>

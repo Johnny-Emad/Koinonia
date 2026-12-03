@@ -6,7 +6,6 @@ use App\Models\Grade;
 use App\Models\Student;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 class UpdateStudentRequest extends FormRequest
 {
@@ -40,12 +39,12 @@ class UpdateStudentRequest extends FormRequest
         return [
             'full_name' => ['required', 'string', 'max:255'],
             'grade_id' => ['required', 'integer', 'exists:grades,id'],
-            'birth_date' => ['nullable', 'date', 'before_or_equal:today'],
+            'birth_date' => ['required', 'date', 'before_or_equal:today'],
             'phone' => ['nullable', 'string', 'max:255'],
+            'guardian_phone' => ['nullable', 'string', 'max:255'],
             'email' => ['nullable', 'string', 'email', 'max:255'],
             'address' => ['nullable', 'string', 'max:2000'],
             'profile_photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
-            'status' => ['required', Rule::in(['active', 'inactive'])],
         ];
     }
 }

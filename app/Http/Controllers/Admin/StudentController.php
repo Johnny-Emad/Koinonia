@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\DeleteStudentRequest;
 use App\Http\Requests\StoreStudentRequest;
 use App\Http\Requests\UpdateStudentRequest;
 use App\Models\Grade;
@@ -11,8 +12,8 @@ use App\Models\Student;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
@@ -24,7 +25,6 @@ class StudentController extends Controller
             'search' => ['nullable', 'string', 'max:255'],
             'service_id' => ['nullable', 'integer', 'exists:services,id'],
             'grade_id' => ['nullable', 'integer', 'exists:grades,id'],
-            'status' => ['nullable', Rule::in(['active', 'inactive'])],
         ]);
 
         $user = $request->user();
@@ -57,10 +57,6 @@ class StudentController extends Controller
             }
         }
 
-        if (! empty($validatedFilters['status'])) {
-            $query->where('status', $validatedFilters['status']);
-        }
-
         $services = Service::query()->whereIn('id', $serviceIds)->orderBy('name')->get();
         $gradeQuery = Grade::query()
             ->with('service')
@@ -75,7 +71,84 @@ class StudentController extends Controller
             'services' => $services,
             'grades' => $gradeQuery->get(),
             'filters' => $validatedFilters,
+            'undoStudents' => $this->availableUndoStudents($request),
         ]);
+    }
+
+    public function confirmDestroy(Request $request, Student $student): View
+    {
+        abort_unless($request->user()->isAdmin(), 403);
+
+        return view('admin.students.confirm-destroy', [
+            'student' => $student->load('grade.service'),
+        ]);
+    }
+
+    public function destroy(DeleteStudentRequest $request, Student $student): RedirectResponse
+    {
+        $student->delete();
+
+        $undoRecords = $request->session()->get('student_undo', []);
+        if (! is_array($undoRecords)) {
+            $undoRecords = [];
+        }
+
+        $undoRecords[(string) $student->getKey()] = $student->deleted_at->format('Y-m-d H:i:s');
+        $request->session()->put('student_undo', $undoRecords);
+
+        return redirect()
+            ->route('admin.students.index')
+            ->with('success', 'تم حذف سجل المخدوم '.$student->full_name.' من القوائم المعتادة. يمكنك التراجع خلال 30 ثانية.');
+    }
+
+    public function deleted(Request $request): View
+    {
+        abort_unless($request->user()->isAdmin(), 403);
+
+        return view('admin.students.deleted', [
+            'students' => Student::onlyTrashed()
+                ->with('grade.service')
+                ->orderByDesc('deleted_at')
+                ->paginate(15),
+        ]);
+    }
+
+    public function undo(Request $request, int $studentId): RedirectResponse
+    {
+        abort_unless($request->user()->isAdmin(), 403);
+
+        $undoRecords = $request->session()->get('student_undo', []);
+        $deletedAt = is_array($undoRecords) ? ($undoRecords[(string) $studentId] ?? null) : null;
+        $student = Student::withTrashed()->findOrFail($studentId);
+
+        if (! is_string($deletedAt)
+            || ! $student->trashed()
+            || $student->deleted_at?->format('Y-m-d H:i:s') !== $deletedAt
+            || ! now()->lt($student->deleted_at->copy()->addSeconds(30))) {
+            $request->session()->forget('student_undo.'.$studentId);
+
+            abort(404);
+        }
+
+        $student->restore();
+        $request->session()->forget('student_undo.'.$studentId);
+
+        return redirect()
+            ->route('admin.students.index')
+            ->with('success', 'تمت استعادة سجل المخدوم '.$student->full_name.' بنجاح.');
+    }
+
+    public function restore(Request $request, int $studentId): RedirectResponse
+    {
+        abort_unless($request->user()->isAdmin(), 403);
+
+        $student = Student::onlyTrashed()->findOrFail($studentId);
+        $student->restore();
+        $request->session()->forget('student_undo.'.$studentId);
+
+        return redirect()
+            ->route('admin.students.deleted')
+            ->with('success', 'تمت استعادة سجل المخدوم '.$student->full_name.' بنجاح.');
     }
 
     public function create(Request $request): View
@@ -103,7 +176,7 @@ class StudentController extends Controller
 
         return redirect()
             ->route('admin.students.index')
-            ->with('success', 'تم إنشاء الطالب بنجاح.');
+            ->with('success', 'تم إنشاء سجل المخدوم بنجاح.');
     }
 
     public function show(Request $request, Student $student): View
@@ -163,7 +236,7 @@ class StudentController extends Controller
 
         return redirect()
             ->route('admin.students.edit', $student)
-            ->with('success', 'تم تحديث بيانات الطالب بنجاح.');
+            ->with('success', 'تم تحديث بيانات المخدوم بنجاح.');
     }
 
     public function photo(Request $request, Student $student): BinaryFileResponse
@@ -182,6 +255,53 @@ class StudentController extends Controller
         $student->loadMissing('grade');
 
         abort_unless($request->user()->hasServiceAccess($student->grade->service_id), 403);
+    }
+
+    /**
+     * @return Collection<int, Student>
+     */
+    private function availableUndoStudents(Request $request): Collection
+    {
+        $undoRecords = $request->session()->get('student_undo', []);
+
+        if (! is_array($undoRecords)) {
+            $request->session()->forget('student_undo');
+
+            return collect();
+        }
+
+        $studentIds = collect(array_keys($undoRecords))
+            ->filter(static fn (int|string $studentId): bool => ctype_digit((string) $studentId))
+            ->map(static fn (int|string $studentId): int => (int) $studentId);
+        $students = Student::withTrashed()
+            ->with('grade')
+            ->whereKey($studentIds)
+            ->get()
+            ->keyBy('id');
+        $availableUndoRecords = [];
+        $availableStudents = collect();
+
+        foreach ($undoRecords as $studentId => $deletedAt) {
+            if (! ctype_digit((string) $studentId) || ! is_string($deletedAt)) {
+                continue;
+            }
+
+            $student = $students->get((int) $studentId);
+
+            if (! $student
+                || ! $student->trashed()
+                || $student->deleted_at?->format('Y-m-d H:i:s') !== $deletedAt
+                || ! now()->lt($student->deleted_at->copy()->addSeconds(30))) {
+                continue;
+            }
+
+            $availableUndoRecords[(string) $studentId] = $deletedAt;
+            $availableStudents->push($student);
+        }
+
+        $request->session()->put('student_undo', $availableUndoRecords);
+
+        return $availableStudents;
     }
 
     private function authorizeServiceFilter(User $user, mixed $serviceId): void

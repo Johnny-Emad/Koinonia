@@ -8,7 +8,7 @@
     @endif
 
     <div>
-        <label for="full_name" class="mb-1 block text-sm font-medium">{{ __('الاسم الكامل') }}</label>
+        <label for="full_name" class="mb-1 block text-sm font-medium">{{ __('الاسم الكامل للمخدوم') }}</label>
         <input id="full_name" name="full_name" type="text" value="{{ old('full_name', $student->full_name) }}" required maxlength="255"
             class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
         @error('full_name')
@@ -35,20 +35,10 @@
     <div class="grid gap-5 sm:grid-cols-2">
         <div>
             <label for="birth_date" class="mb-1 block text-sm font-medium">{{ __('تاريخ الميلاد') }}</label>
-            <input id="birth_date" name="birth_date" type="date" value="{{ old('birth_date', optional($student->birth_date)->format('Y-m-d')) }}"
+            <input id="birth_date" name="birth_date" type="date" required max="{{ today()->toDateString() }}"
+                value="{{ old('birth_date', optional($student->birth_date)->format('Y-m-d')) }}"
                 class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
             @error('birth_date')
-                <p class="mt-1 text-sm text-red-700">{{ $message }}</p>
-            @enderror
-        </div>
-        <div>
-            <label for="status" class="mb-1 block text-sm font-medium">{{ __('الحالة') }}</label>
-            <select id="status" name="status" required
-                class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
-                <option value="active" @selected(old('status', $student->status ?: 'active') === 'active')>{{ __('نشط') }}</option>
-                <option value="inactive" @selected(old('status', $student->status) === 'inactive')>{{ __('غير نشط') }}</option>
-            </select>
-            @error('status')
                 <p class="mt-1 text-sm text-red-700">{{ $message }}</p>
             @enderror
         </div>
@@ -56,10 +46,19 @@
 
     <div class="grid gap-5 sm:grid-cols-2">
         <div>
-            <label for="phone" class="mb-1 block text-sm font-medium">{{ __('الهاتف') }}</label>
+            <label for="phone" class="mb-1 block text-sm font-medium">{{ __('الهاتف الشخصي') }}</label>
             <input id="phone" name="phone" type="tel" value="{{ old('phone', $student->phone) }}" maxlength="255"
                 class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
             @error('phone')
+                <p class="mt-1 text-sm text-red-700">{{ $message }}</p>
+            @enderror
+        </div>
+        <div>
+            <label for="guardian_phone" class="mb-1 block text-sm font-medium">{{ __('هاتف ولي الأمر الإضافي') }}</label>
+            <input id="guardian_phone" name="guardian_phone" type="tel"
+                value="{{ old('guardian_phone', $student->guardian_phone) }}" maxlength="255"
+                class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+            @error('guardian_phone')
                 <p class="mt-1 text-sm text-red-700">{{ $message }}</p>
             @enderror
         </div>
@@ -96,6 +95,6 @@
 
     <button type="submit"
         class="rounded-md bg-gray-800 px-4 py-2 text-sm font-semibold text-white hover:bg-gray-700">
-        {{ $student->exists ? __('حفظ التغييرات') : __('إضافة الطالب') }}
+        {{ $student->exists ? __('حفظ التغييرات') : __('إضافة مخدوم') }}
     </button>
 </form>
