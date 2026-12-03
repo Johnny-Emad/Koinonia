@@ -44,7 +44,8 @@ class RoleAuthorizationTest extends TestCase
 
         $this->actingAs($servant)
             ->get('/_authorization/admin')
-            ->assertForbidden();
+            ->assertForbidden()
+            ->assertSeeText('مش مسموح لك بفتح الصفحة دي');
     }
 
     public function test_servant_can_access_servant_protected_route(): void
@@ -81,7 +82,7 @@ class RoleAuthorizationTest extends TestCase
             ->assertDontSeeText([
                 'إدارة الخدمات',
                 'إدارة الصفوف',
-                'Manage users',
+                'إدارة الخدام',
             ])
             ->assertSee('href="'.route('admin.students.index').'"', false)
             ->assertSee('href="'.route('admin.attendance.index').'"', false);

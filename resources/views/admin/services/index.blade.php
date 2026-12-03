@@ -31,7 +31,7 @@
         @include('admin.users._feedback')
 
         <div class="mt-8 overflow-x-auto rounded-lg bg-white shadow">
-            <table class="min-w-full divide-y divide-gray-200 text-right text-sm">
+            <table class="min-w-full divide-y divide-gray-200 text-start text-sm">
                 <thead class="bg-gray-50 text-xs font-semibold tracking-wide text-gray-600">
                     <tr>
                         <th scope="col" class="px-6 py-3">اسم الخدمة</th>
@@ -42,8 +42,8 @@
                 <tbody class="divide-y divide-gray-200">
                     @forelse ($services as $service)
                         <tr>
-                            <td class="whitespace-nowrap px-6 py-4 font-medium">{{ $service->name }}</td>
-                            <td class="whitespace-nowrap px-6 py-4">{{ $service->slug }}</td>
+                            <td class="whitespace-nowrap px-6 py-4 font-medium">{{ __($service->name) }}</td>
+                            <td dir="ltr" class="whitespace-nowrap px-6 py-4 text-start">{{ $service->slug }}</td>
                             <td class="whitespace-nowrap px-6 py-4">
                                 <a href="{{ route('admin.services.edit', $service) }}"
                                     class="font-medium text-indigo-700 hover:text-indigo-900">
@@ -54,7 +54,7 @@
                     @empty
                         <tr>
                             <td colspan="3" class="px-6 py-10 text-center text-gray-600">
-                                لا توجد خدمات حتى الآن.
+                                مفيش خدمات متاحة لعرضها لسه.
                             </td>
                         </tr>
                     @endforelse

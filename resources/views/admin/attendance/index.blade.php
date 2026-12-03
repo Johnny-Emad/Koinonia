@@ -45,7 +45,7 @@
                     <option value="">كل الخدمات</option>
                     @foreach ($services as $service)
                         <option value="{{ $service->id }}" @selected((string) ($filters['service_id'] ?? '') === (string) $service->id)>
-                            {{ $service->name }}
+                            {{ __($service->name) }}
                         </option>
                     @endforeach
                 </select>
@@ -81,7 +81,7 @@
         </form>
 
         <div class="mt-8 overflow-x-auto rounded-lg bg-white shadow">
-            <table class="min-w-full divide-y divide-gray-200 text-right text-sm">
+            <table class="min-w-full divide-y divide-gray-200 text-start text-sm">
                 <thead class="bg-gray-50 text-xs font-semibold tracking-wide text-gray-600">
                     <tr>
                         <th scope="col" class="px-6 py-3">التاريخ</th>
@@ -96,8 +96,8 @@
                 <tbody class="divide-y divide-gray-200">
                     @forelse ($attendances as $attendance)
                         <tr>
-                            <td class="whitespace-nowrap px-6 py-4">{{ $attendance->attendance_date->format('Y-m-d') }}</td>
-                            <td class="whitespace-nowrap px-6 py-4">{{ $attendance->student->grade->service->name }}</td>
+                            <td dir="ltr" class="whitespace-nowrap px-6 py-4 text-start">{{ $attendance->attendance_date->format('Y-m-d') }}</td>
+                            <td class="whitespace-nowrap px-6 py-4">{{ __($attendance->student->grade->service->name) }}</td>
                             <td class="whitespace-nowrap px-6 py-4">{{ $attendance->student->grade->name }}</td>
                             <td class="whitespace-nowrap px-6 py-4 font-medium">{{ $attendance->student->full_name }}</td>
                             <td class="whitespace-nowrap px-6 py-4">
@@ -117,7 +117,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="px-6 py-10 text-center text-gray-600">لا توجد سجلات حضور.</td>
+                            <td colspan="7" class="px-6 py-10 text-center text-gray-600">مفيش سجلات حضور متاحة لعرضها.</td>
                         </tr>
                     @endforelse
                 </tbody>

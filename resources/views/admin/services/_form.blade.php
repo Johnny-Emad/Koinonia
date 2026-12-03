@@ -19,7 +19,7 @@
         <label for="slug" class="mb-1 block text-sm font-medium">المعرّف (Slug)</label>
         <input id="slug" name="slug" type="text" value="{{ old('slug', $service->slug) }}" required maxlength="255"
             dir="ltr"
-            class="block w-full rounded-md border-gray-300 text-left shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+            class="block w-full rounded-md border-gray-300 text-start shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
         @error('slug')
             <p class="mt-1 text-sm text-red-700">{{ $message }}</p>
         @enderror

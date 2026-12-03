@@ -14,7 +14,7 @@
         <section class="mt-6 rounded-lg border border-red-200 bg-white p-6 shadow sm:p-8">
             <h1 class="text-2xl font-semibold">{{ __('تأكيد حذف المخدوم') }}</h1>
             <p class="mt-4 text-lg font-medium">{{ $student->full_name }}</p>
-            <p class="mt-1 text-sm text-gray-600">{{ $student->grade->service->name }} — {{ $student->grade->name }}</p>
+            <p class="mt-1 text-sm text-gray-600">{{ __($student->grade->service->name) }} — {{ $student->grade->name }}</p>
             <p class="mt-5 rounded-md bg-red-50 p-4 text-sm text-red-800">
                 {{ __('سيُحذف سجل هذا المخدوم من القوائم المعتادة، مع الاحتفاظ به وبسجل الحضور لإمكانية استعادته بواسطة مسؤول النظام.') }}
             </p>

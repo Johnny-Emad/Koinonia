@@ -34,7 +34,7 @@
                     <option value="">اختر الخدمة</option>
                     @foreach ($services as $service)
                         <option value="{{ $service->id }}" @selected((string) ($filters['service_id'] ?? '') === (string) $service->id)>
-                            {{ $service->name }}
+                            {{ __($service->name) }}
                         </option>
                     @endforeach
                 </select>
@@ -67,14 +67,14 @@
 
         @if ($grade)
             <section class="mt-8 rounded-lg bg-white p-5 shadow">
-                <h2 class="text-lg font-semibold">{{ $grade->service->name }} — {{ $grade->name }}</h2>
-                <p class="mt-1 text-sm text-gray-600">تاريخ الحضور: {{ $attendanceDate }}</p>
+                <h2 class="text-lg font-semibold">{{ __($grade->service->name) }} — {{ $grade->name }}</h2>
+                <p class="mt-1 text-sm text-gray-600">تاريخ الحضور: <bdi dir="ltr">{{ $attendanceDate }}</bdi></p>
             </section>
 
             @if ($existingAttendances->isNotEmpty())
                 <section class="mt-6 overflow-x-auto rounded-lg bg-white shadow">
                     <h2 class="px-6 pt-5 text-lg font-semibold">السجلات المسجلة مسبقًا</h2>
-                    <table class="mt-4 min-w-full divide-y divide-gray-200 text-right text-sm">
+                    <table class="mt-4 min-w-full divide-y divide-gray-200 text-start text-sm">
                         <thead class="bg-gray-50 text-xs font-semibold tracking-wide text-gray-600">
                             <tr>
                                 <th scope="col" class="px-6 py-3">المخدوم</th>
@@ -141,7 +141,7 @@
                     </button>
                 </form>
             @elseif ($existingAttendances->isEmpty())
-                <p class="mt-6 rounded-lg bg-white p-6 text-center text-gray-600">لا يوجد مخدومون في هذا الصف.</p>
+                <p class="mt-6 rounded-lg bg-white p-6 text-center text-gray-600">مفيش مخدومين في الصف ده.</p>
             @else
                 <p class="mt-6 rounded-lg bg-white p-6 text-center text-gray-600">تم تسجيل حضور جميع المخدومين لهذا التاريخ.</p>
             @endif

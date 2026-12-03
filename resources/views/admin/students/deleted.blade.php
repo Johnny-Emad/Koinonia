@@ -20,7 +20,7 @@
         @include('admin.students._feedback')
 
         <div class="mt-8 overflow-x-auto rounded-lg bg-white shadow">
-            <table class="min-w-full divide-y divide-gray-200 text-right text-sm">
+            <table class="min-w-full divide-y divide-gray-200 text-start text-sm">
                 <thead class="bg-gray-50 text-xs font-semibold uppercase tracking-wide text-gray-600">
                     <tr>
                         <th scope="col" class="px-6 py-3">{{ __('المخدوم') }}</th>
@@ -33,8 +33,8 @@
                     @forelse ($students as $student)
                         <tr>
                             <td class="px-6 py-4 font-medium">{{ $student->full_name }}</td>
-                            <td class="px-6 py-4">{{ $student->grade->service->name }} — {{ $student->grade->name }}</td>
-                            <td class="whitespace-nowrap px-6 py-4">{{ $student->deleted_at->format('Y-m-d H:i') }}</td>
+                            <td class="px-6 py-4">{{ __($student->grade->service->name) }} — {{ $student->grade->name }}</td>
+                            <td dir="ltr" class="whitespace-nowrap px-6 py-4 text-start">{{ $student->deleted_at->format('Y-m-d H:i') }}</td>
                             <td class="whitespace-nowrap px-6 py-4">
                                 <form method="POST" action="{{ route('admin.students.restore', $student->id) }}">
                                     @csrf

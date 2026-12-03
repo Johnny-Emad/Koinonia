@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="ar" dir="rtl">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -16,6 +16,12 @@
 
             <h2 class="text-xl font-medium">{{ __('Log in') }}</h2>
 
+            @if (session('status'))
+                <div role="status" class="rounded-md bg-green-50 p-3 text-sm text-green-800">
+                    {{ session('status') }}
+                </div>
+            @endif
+
             @if ($errors->any())
                 <div role="alert" class="rounded-md bg-red-50 p-3 text-sm text-red-700">
                     @foreach ($errors->all() as $error)
@@ -28,13 +34,13 @@
                 <label for="email" class="mb-1 block text-sm font-medium">{{ __('Email') }}</label>
                 <input id="email" name="email" type="email" value="{{ old('email') }}" required autofocus
                     autocomplete="username"
-                    class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                    dir="ltr" class="block w-full rounded-md border-gray-300 text-start shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
             </div>
 
             <div>
                 <label for="password" class="mb-1 block text-sm font-medium">{{ __('Password') }}</label>
                 <input id="password" name="password" type="password" required autocomplete="current-password"
-                    class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                    dir="ltr" class="block w-full rounded-md border-gray-300 text-start shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
             </div>
 
             <label for="remember" class="flex items-center gap-2 text-sm text-gray-600">

@@ -33,10 +33,10 @@
         <div class="mt-8 space-y-6">
             @forelse ($services as $service)
                 <section class="overflow-hidden rounded-lg bg-white shadow">
-                    <h2 class="border-b border-gray-200 px-6 py-4 text-lg font-semibold">{{ $service->name }}</h2>
+                    <h2 class="border-b border-gray-200 px-6 py-4 text-lg font-semibold">{{ __($service->name) }}</h2>
                     @if ($service->grades->isNotEmpty())
                         <div class="overflow-x-auto">
-                            <table class="min-w-full divide-y divide-gray-200 text-right text-sm">
+                            <table class="min-w-full divide-y divide-gray-200 text-start text-sm">
                                 <thead class="bg-gray-50 text-xs font-semibold tracking-wide text-gray-600">
                                     <tr>
                                         <th scope="col" class="px-6 py-3">اسم الصف</th>
@@ -61,11 +61,11 @@
                             </table>
                         </div>
                     @else
-                        <p class="px-6 py-5 text-sm text-gray-600">لا توجد صفوف لهذه الخدمة حتى الآن.</p>
+                        <p class="px-6 py-5 text-sm text-gray-600">مفيش صفوف مضافة للخدمة دي لسه.</p>
                     @endif
                 </section>
             @empty
-                <p class="rounded-lg bg-white p-6 text-center text-gray-600">أضف خدمة لبدء إدارة الصفوف.</p>
+                <p class="rounded-lg bg-white p-6 text-center text-gray-600">أضف خدمة علشان تبدأ إدارة الصفوف.</p>
             @endforelse
         </div>
     </main>

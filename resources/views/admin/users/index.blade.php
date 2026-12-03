@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="ar" dir="rtl">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -27,7 +27,7 @@
         @include('admin.users._feedback')
 
         <div class="mt-8 overflow-x-auto rounded-lg bg-white shadow">
-            <table class="min-w-full divide-y divide-gray-200 text-left text-sm">
+            <table class="min-w-full divide-y divide-gray-200 text-start text-sm">
                 <thead class="bg-gray-50 text-xs font-semibold uppercase tracking-wide text-gray-600">
                     <tr>
                         <th scope="col" class="px-6 py-3">{{ __('Name') }}</th>
@@ -42,9 +42,9 @@
                     @forelse ($users as $user)
                         <tr>
                             <td class="whitespace-nowrap px-6 py-4 font-medium">{{ $user->name }}</td>
-                            <td class="whitespace-nowrap px-6 py-4">{{ $user->email }}</td>
-                            <td class="whitespace-nowrap px-6 py-4">{{ $user->phone ?: '—' }}</td>
-                            <td class="whitespace-nowrap px-6 py-4">{{ $user->roles->first()?->name ?? '—' }}</td>
+                            <td dir="ltr" class="whitespace-nowrap px-6 py-4 text-start">{{ $user->email }}</td>
+                            <td dir="ltr" class="whitespace-nowrap px-6 py-4 text-start">{{ $user->phone ?: '—' }}</td>
+                            <td class="whitespace-nowrap px-6 py-4">{{ __($user->roles->first()?->name ?? '—') }}</td>
                             <td class="whitespace-nowrap px-6 py-4">
                                 <span class="rounded-full px-2.5 py-1 text-xs font-medium
                                     {{ $user->account_status === 'active' ? 'bg-green-100 text-green-800' : 'bg-gray-200 text-gray-700' }}">

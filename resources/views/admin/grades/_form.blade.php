@@ -14,7 +14,7 @@
             @foreach ($services as $service)
                 <option value="{{ $service->id }}"
                     @selected((string) old('service_id', $grade->service_id) === (string) $service->id)>
-                    {{ $service->name }}
+                    {{ __($service->name) }}
                 </option>
             @endforeach
         </select>

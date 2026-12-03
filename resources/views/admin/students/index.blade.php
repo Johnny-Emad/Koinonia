@@ -60,7 +60,7 @@
                     <option value="">{{ __('كل الخدمات') }}</option>
                     @foreach ($services as $service)
                         <option value="{{ $service->id }}" @selected((string) ($filters['service_id'] ?? '') === (string) $service->id)>
-                            {{ $service->name }}
+                            {{ __($service->name) }}
                         </option>
                     @endforeach
                 </select>
@@ -98,7 +98,7 @@
         @endif
 
         <div class="mt-8 overflow-x-auto rounded-lg bg-white shadow">
-            <table class="min-w-full divide-y divide-gray-200 text-right text-sm">
+            <table class="min-w-full divide-y divide-gray-200 text-start text-sm">
                 <thead class="bg-gray-50 text-xs font-semibold uppercase tracking-wide text-gray-600">
                     <tr>
                         <th scope="col" class="px-6 py-3">{{ __('الاسم') }}</th>
@@ -115,7 +115,7 @@
                                     {{ $student->full_name }}
                                 </a>
                             </td>
-                            <td class="whitespace-nowrap px-6 py-4">{{ $student->grade->service->name }}</td>
+                            <td class="whitespace-nowrap px-6 py-4">{{ __($student->grade->service->name) }}</td>
                             <td class="whitespace-nowrap px-6 py-4">{{ $student->grade->name }}</td>
                             <td class="whitespace-nowrap px-6 py-4">
                                 <a href="{{ route('admin.students.edit', $student) }}" class="font-medium text-indigo-700 hover:text-indigo-900">
@@ -131,7 +131,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="4" class="px-6 py-10 text-center text-gray-600">{{ __('لا يوجد مخدومون.') }}</td>
+                            <td colspan="4" class="px-6 py-10 text-center text-gray-600">{{ __('مفيش مخدومين متاحين لعرضهم.') }}</td>
                         </tr>
                     @endforelse
                 </tbody>

@@ -30,7 +30,7 @@
             <dl class="grid gap-6 sm:grid-cols-2">
                 <div>
                     <dt class="text-sm font-medium text-gray-500">{{ __('الخدمة') }}</dt>
-                    <dd class="mt-1">{{ $student->grade->service->name }}</dd>
+                    <dd class="mt-1">{{ __($student->grade->service->name) }}</dd>
                 </div>
                 <div>
                     <dt class="text-sm font-medium text-gray-500">{{ __('الصف') }}</dt>
@@ -38,19 +38,19 @@
                 </div>
                 <div>
                     <dt class="text-sm font-medium text-gray-500">{{ __('تاريخ الميلاد') }}</dt>
-                    <dd class="mt-1">{{ optional($student->birth_date)->format('Y-m-d') ?: '—' }}</dd>
+                    <dd dir="ltr" class="mt-1 text-start">{{ optional($student->birth_date)->format('Y-m-d') ?: '—' }}</dd>
                 </div>
                 <div>
                     <dt class="text-sm font-medium text-gray-500">{{ __('الهاتف الشخصي') }}</dt>
-                    <dd class="mt-1">{{ $student->phone ?: '—' }}</dd>
+                    <dd dir="ltr" class="mt-1 text-start">{{ $student->phone ?: '—' }}</dd>
                 </div>
                 <div>
                     <dt class="text-sm font-medium text-gray-500">{{ __('هاتف ولي الأمر الإضافي') }}</dt>
-                    <dd class="mt-1">{{ $student->guardian_phone ?: '—' }}</dd>
+                    <dd dir="ltr" class="mt-1 text-start">{{ $student->guardian_phone ?: '—' }}</dd>
                 </div>
                 <div>
                     <dt class="text-sm font-medium text-gray-500">{{ __('البريد الإلكتروني') }}</dt>
-                    <dd class="mt-1">{{ $student->email ?: '—' }}</dd>
+                    <dd dir="ltr" class="mt-1 text-start">{{ $student->email ?: '—' }}</dd>
                 </div>
                 <div class="sm:col-span-2">
                     <dt class="text-sm font-medium text-gray-500">{{ __('العنوان') }}</dt>
@@ -62,14 +62,14 @@
         <nav class="mt-6 flex justify-between">
             @if ($previousStudent)
                 <a href="{{ route('admin.students.show', $previousStudent) }}" class="text-sm font-medium text-indigo-700 hover:text-indigo-900">
-                    {{ __('← المخدوم السابق') }}
+                    {{ __('المخدوم السابق') }} <span aria-hidden="true">→</span>
                 </a>
             @else
                 <span></span>
             @endif
             @if ($nextStudent)
                 <a href="{{ route('admin.students.show', $nextStudent) }}" class="text-sm font-medium text-indigo-700 hover:text-indigo-900">
-                    {{ __('المخدوم التالي →') }}
+                    <span aria-hidden="true">←</span> {{ __('المخدوم التالي') }}
                 </a>
             @endif
         </nav>

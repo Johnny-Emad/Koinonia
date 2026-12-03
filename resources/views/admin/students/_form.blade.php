@@ -23,7 +23,7 @@
             <option value="">{{ __('اختر الصف') }}</option>
             @foreach ($grades as $grade)
                 <option value="{{ $grade->id }}" @selected((string) old('grade_id', $student->grade_id) === (string) $grade->id)>
-                    {{ $grade->service->name }} — {{ $grade->name }}
+                    {{ __($grade->service->name) }} — {{ $grade->name }}
                 </option>
             @endforeach
         </select>
@@ -47,7 +47,7 @@
     <div class="grid gap-5 sm:grid-cols-2">
         <div>
             <label for="phone" class="mb-1 block text-sm font-medium">{{ __('الهاتف الشخصي') }}</label>
-            <input id="phone" name="phone" type="tel" value="{{ old('phone', $student->phone) }}" maxlength="255"
+            <input id="phone" name="phone" type="tel" value="{{ old('phone', $student->phone) }}" maxlength="255" dir="ltr"
                 class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
             @error('phone')
                 <p class="mt-1 text-sm text-red-700">{{ $message }}</p>
@@ -56,7 +56,7 @@
         <div>
             <label for="guardian_phone" class="mb-1 block text-sm font-medium">{{ __('هاتف ولي الأمر الإضافي') }}</label>
             <input id="guardian_phone" name="guardian_phone" type="tel"
-                value="{{ old('guardian_phone', $student->guardian_phone) }}" maxlength="255"
+                value="{{ old('guardian_phone', $student->guardian_phone) }}" maxlength="255" dir="ltr"
                 class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
             @error('guardian_phone')
                 <p class="mt-1 text-sm text-red-700">{{ $message }}</p>
@@ -64,7 +64,7 @@
         </div>
         <div>
             <label for="email" class="mb-1 block text-sm font-medium">{{ __('البريد الإلكتروني') }}</label>
-            <input id="email" name="email" type="email" value="{{ old('email', $student->email) }}" maxlength="255"
+            <input id="email" name="email" type="email" value="{{ old('email', $student->email) }}" maxlength="255" dir="ltr"
                 class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
             @error('email')
                 <p class="mt-1 text-sm text-red-700">{{ $message }}</p>

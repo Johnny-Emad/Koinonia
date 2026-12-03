@@ -29,27 +29,27 @@
             <section aria-labelledby="dashboard-totals" class="mt-6">
                 <h2 id="dashboard-totals" class="sr-only">{{ __('الإحصاءات الرئيسية') }}</h2>
                 <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                    <article class="rounded-xl border-r-4 border-indigo-500 bg-white p-5 shadow-sm">
+                    <article class="rounded-xl border-s-4 border-indigo-500 bg-white p-5 shadow-sm">
                         <h3 class="text-sm font-medium text-gray-600">{{ __('إجمالي المخدومين') }}</h3>
                         <p class="mt-3 text-3xl font-bold text-gray-900">{{ $adminDashboard['totalStudents'] }}</p>
                     </article>
-                    <article class="rounded-xl border-r-4 border-blue-500 bg-white p-5 shadow-sm">
+                    <article class="rounded-xl border-s-4 border-blue-500 bg-white p-5 shadow-sm">
                         <h3 class="text-sm font-medium text-gray-600">{{ __('مخدومو إعدادي') }}</h3>
                         <p class="mt-3 text-3xl font-bold text-gray-900">{{ $adminDashboard['preparatoryStudents'] }}</p>
                     </article>
-                    <article class="rounded-xl border-r-4 border-purple-500 bg-white p-5 shadow-sm">
+                    <article class="rounded-xl border-s-4 border-purple-500 bg-white p-5 shadow-sm">
                         <h3 class="text-sm font-medium text-gray-600">{{ __('مخدومو ثانوي') }}</h3>
                         <p class="mt-3 text-3xl font-bold text-gray-900">{{ $adminDashboard['secondaryStudents'] }}</p>
                     </article>
-                    <article class="rounded-xl border-r-4 border-indigo-500 bg-white p-5 shadow-sm">
+                    <article class="rounded-xl border-s-4 border-indigo-500 bg-white p-5 shadow-sm">
                         <h3 class="text-sm font-medium text-gray-600">{{ __('إجمالي المخدومين') }}</h3>
                         <p class="mt-3 text-3xl font-bold text-gray-900">{{ $adminDashboard['totalStudents'] }}</p>
                     </article>
-                    <article class="rounded-xl border-r-4 border-emerald-500 bg-white p-5 shadow-sm">
+                    <article class="rounded-xl border-s-4 border-emerald-500 bg-white p-5 shadow-sm">
                         <h3 class="text-sm font-medium text-gray-600">{{ __('إجمالي حسابات المستخدمين النشطة') }}</h3>
                         <p class="mt-3 text-3xl font-bold text-gray-900">{{ $adminDashboard['totalActiveAccounts'] }}</p>
                     </article>
-                    <article class="rounded-xl border-r-4 border-amber-500 bg-white p-5 shadow-sm">
+                    <article class="rounded-xl border-s-4 border-amber-500 bg-white p-5 shadow-sm">
                         <h3 class="text-sm font-medium text-gray-600">{{ __('إجمالي الخدام') }}</h3>
                         <p class="mt-3 text-3xl font-bold text-gray-900">{{ $adminDashboard['totalServants'] }}</p>
                         <p class="mt-2 text-sm text-gray-600">
@@ -71,7 +71,7 @@
                         <div class="mt-4 divide-y divide-gray-100">
                             @forelse ($adminDashboard['studentsByService'] as $service)
                                 <div class="flex items-center justify-between gap-4 py-3">
-                                    <span class="font-medium">{{ $service['serviceName'] }}</span>
+                                    <span class="font-medium">{{ __($service['serviceName']) }}</span>
                                     <span class="rounded-full bg-indigo-50 px-3 py-1 text-sm font-semibold text-indigo-700">
                                         {{ $service['studentCount'] }}
                                     </span>
@@ -129,13 +129,13 @@
                         <div class="mt-4 divide-y divide-gray-100">
                             @forelse ($adminDashboard['recentAttendanceSummary'] as $attendance)
                                 <div class="grid grid-cols-3 items-center gap-3 py-3 text-sm">
-                                    <time datetime="{{ $attendance['date'] }}" class="text-gray-600">
+                                    <time datetime="{{ $attendance['date'] }}" dir="ltr" class="text-start text-gray-600">
                                         {{ $attendance['date'] }}
                                     </time>
                                     <span class="{{ $attendance['status'] === 'present' ? 'text-green-700' : 'text-red-700' }}">
                                         {{ $attendance['status'] === 'present' ? __('حاضر') : __('غائب') }}
                                     </span>
-                                    <span class="text-left font-semibold">{{ $attendance['count'] }}</span>
+                                    <span class="text-end font-semibold">{{ $attendance['count'] }}</span>
                                 </div>
                             @empty
                                 <p class="py-6 text-center text-sm text-gray-600">
@@ -160,7 +160,7 @@
                     </a>
                     <a href="{{ route('admin.users.index') }}"
                         class="rounded-xl border border-gray-200 bg-white p-5 font-semibold text-indigo-700 shadow-sm transition hover:border-indigo-300 hover:bg-indigo-50">
-                        {{ __('إدارة المستخدمين') }}
+                        {{ __('إدارة الخدام') }}
                     </a>
                     <a href="{{ route('admin.services.index') }}"
                         class="rounded-xl border border-gray-200 bg-white p-5 font-semibold text-indigo-700 shadow-sm transition hover:border-indigo-300 hover:bg-indigo-50">
@@ -176,7 +176,7 @@
             <section aria-labelledby="servant-dashboard-totals" class="mt-6">
                 <h2 id="servant-dashboard-totals" class="sr-only">{{ __('إحصاءات الخدمات المصرح بها') }}</h2>
                 <div class="grid gap-4 sm:grid-cols-2">
-                    <article class="rounded-xl border-r-4 border-indigo-500 bg-white p-5 shadow-sm">
+                    <article class="rounded-xl border-s-4 border-indigo-500 bg-white p-5 shadow-sm">
                         <h3 class="text-sm font-medium text-gray-600">{{ __('إجمالي المخدومين في خدماتك') }}</h3>
                         <p class="mt-3 text-3xl font-bold text-gray-900">{{ $servantDashboard['totalStudents'] }}</p>
                     </article>
@@ -185,7 +185,7 @@
                         <div class="mt-3 divide-y divide-gray-100">
                             @forelse ($servantDashboard['studentsByService'] as $service)
                                 <div class="flex items-center justify-between gap-4 py-2">
-                                    <span>{{ $service['serviceName'] }}</span>
+                                    <span>{{ __($service['serviceName']) }}</span>
                                     <span class="font-semibold">{{ $service['studentCount'] }}</span>
                                 </div>
                             @empty
@@ -221,13 +221,13 @@
                         <div class="mt-4 divide-y divide-gray-100">
                             @forelse ($servantDashboard['recentAttendanceSummary'] as $attendance)
                                 <div class="grid grid-cols-3 items-center gap-3 py-3 text-sm">
-                                    <time datetime="{{ $attendance['date'] }}" class="text-gray-600">
+                                    <time datetime="{{ $attendance['date'] }}" dir="ltr" class="text-start text-gray-600">
                                         {{ $attendance['date'] }}
                                     </time>
                                     <span class="{{ $attendance['status'] === 'present' ? 'text-green-700' : 'text-red-700' }}">
                                         {{ $attendance['status'] === 'present' ? __('حاضر') : __('غائب') }}
                                     </span>
-                                    <span class="text-left font-semibold">{{ $attendance['count'] }}</span>
+                                    <span class="text-end font-semibold">{{ $attendance['count'] }}</span>
                                 </div>
                             @empty
                                 <p class="py-6 text-center text-sm text-gray-600">

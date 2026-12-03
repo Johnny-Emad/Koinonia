@@ -42,12 +42,12 @@
                 <div>
                     <dt class="text-sm text-gray-600">الخدمة والصف</dt>
                     <dd class="mt-1 font-medium">
-                        {{ $attendance->student->grade->service->name }} — {{ $attendance->student->grade->name }}
+                        {{ __($attendance->student->grade->service->name) }} — {{ $attendance->student->grade->name }}
                     </dd>
                 </div>
                 <div>
                     <dt class="text-sm text-gray-600">التاريخ</dt>
-                    <dd class="mt-1 font-medium">{{ $attendance->attendance_date->format('Y-m-d') }}</dd>
+                    <dd dir="ltr" class="mt-1 text-start font-medium">{{ $attendance->attendance_date->format('Y-m-d') }}</dd>
                 </div>
             </dl>
 

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="ar" dir="rtl">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -26,23 +26,23 @@
             </div>
             <div>
                 <label for="email" class="mb-1 block text-sm font-medium">{{ __('Email') }}</label>
-                <input id="email" name="email" type="email" value="{{ old('email') }}" required maxlength="255" class="block w-full rounded-md border-gray-300">
+                <input id="email" name="email" type="email" value="{{ old('email') }}" required maxlength="255" dir="ltr" class="block w-full rounded-md border-gray-300 text-start">
             </div>
             <div>
                 <label for="phone" class="mb-1 block text-sm font-medium">{{ __('Phone') }}</label>
-                <input id="phone" name="phone" type="tel" value="{{ old('phone') }}" maxlength="255" class="block w-full rounded-md border-gray-300">
+                <input id="phone" name="phone" type="tel" value="{{ old('phone') }}" maxlength="255" dir="ltr" class="block w-full rounded-md border-gray-300 text-start">
             </div>
             <div>
                 <label for="current_password" class="mb-1 block text-sm font-medium">{{ __('Existing account password (for reapplication)') }}</label>
-                <input id="current_password" name="current_password" type="password" autocomplete="current-password" class="block w-full rounded-md border-gray-300">
+                <input id="current_password" name="current_password" type="password" autocomplete="current-password" dir="ltr" class="block w-full rounded-md border-gray-300 text-start">
             </div>
             <div>
                 <label for="password" class="mb-1 block text-sm font-medium">{{ __('Password') }}</label>
-                <input id="password" name="password" type="password" autocomplete="new-password" required minlength="8" class="block w-full rounded-md border-gray-300">
+                <input id="password" name="password" type="password" autocomplete="new-password" required minlength="8" dir="ltr" class="block w-full rounded-md border-gray-300 text-start">
             </div>
             <div>
                 <label for="password_confirmation" class="mb-1 block text-sm font-medium">{{ __('Confirm password') }}</label>
-                <input id="password_confirmation" name="password_confirmation" type="password" autocomplete="new-password" required minlength="8" class="block w-full rounded-md border-gray-300">
+                <input id="password_confirmation" name="password_confirmation" type="password" autocomplete="new-password" required minlength="8" dir="ltr" class="block w-full rounded-md border-gray-300 text-start">
             </div>
             <button type="submit" class="w-full rounded-md bg-gray-800 px-4 py-2 font-semibold text-white">
                 {{ __('Submit request') }}

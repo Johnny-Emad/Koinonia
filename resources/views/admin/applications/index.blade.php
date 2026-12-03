@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="ar" dir="rtl">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -18,7 +18,7 @@
                     <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                         <div>
                             <h2 class="font-semibold">{{ $application->user->name }}</h2>
-                            <p class="text-sm text-gray-600">{{ $application->user->email }}</p>
+                            <p dir="ltr" class="text-start text-sm text-gray-600">{{ $application->user->email }}</p>
                             <p class="mt-2 text-sm">{{ __('Status') }}: {{ __($application->status) }}</p>
                         </div>
                         @if ($application->status === 'pending')
@@ -29,7 +29,7 @@
                                     @foreach (\App\Models\Service::query()->orderBy('name')->get() as $service)
                                         <label class="flex items-center gap-2 text-sm">
                                             <input type="checkbox" name="service_ids[]" value="{{ $service->id }}" class="rounded">
-                                            {{ $service->name }}
+                                            {{ __($service->name) }}
                                         </label>
                                     @endforeach
                                     <button type="submit" class="rounded-md bg-green-700 px-3 py-2 text-sm font-semibold text-white">

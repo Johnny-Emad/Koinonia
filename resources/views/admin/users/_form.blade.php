@@ -17,7 +17,7 @@
 
     <div>
         <label for="email" class="mb-1 block text-sm font-medium">{{ __('Email') }}</label>
-        <input id="email" name="email" type="email" value="{{ old('email', $user->email) }}" required maxlength="255"
+        <input id="email" name="email" type="email" value="{{ old('email', $user->email) }}" required maxlength="255" dir="ltr"
             autocomplete="email"
             class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
         @error('email')
@@ -27,7 +27,7 @@
 
     <div>
         <label for="phone" class="mb-1 block text-sm font-medium">{{ __('Phone') }}</label>
-        <input id="phone" name="phone" type="tel" value="{{ old('phone', $user->phone) }}" maxlength="255"
+        <input id="phone" name="phone" type="tel" value="{{ old('phone', $user->phone) }}" maxlength="255" dir="ltr"
             autocomplete="tel"
             class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
         @error('phone')
@@ -55,7 +55,7 @@
                 <label class="flex items-center gap-2">
                     <input type="checkbox" name="service_ids[]" value="{{ $service->id }}"
                         @checked(in_array($service->id, (array) old('service_ids', $user->services->modelKeys())))>
-                    <span>{{ $service->name }}</span>
+                    <span>{{ __($service->name) }}</span>
                 </label>
             @endforeach
             @error('service_ids')
