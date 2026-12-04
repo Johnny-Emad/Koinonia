@@ -7,14 +7,14 @@
     <title>{{ config('app.name') }}</title>
     <link rel="icon" type="image/png" href="{{ asset('favicon.png') }}">
     <link rel="shortcut icon" href="{{ asset('favicon.png') }}">
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @vite(['resources/css/welcome.css', 'resources/js/app.js'])
 </head>
 <body class="overflow-hidden" style="height: 100dvh; background-color: #1a0d0d;">
 
     {{-- Full-bleed background --}}
     <div
         class="fixed inset-0 bg-cover bg-center bg-no-repeat"
-        style="background-image: url('{{ asset('BG.png') }}');"
+        style="background-image: url('{{ asset('BG.webp') }}');"
         aria-hidden="true"
     >
         <div class="absolute inset-0 bg-gradient-to-t from-brand-950/85 via-brand-950/40 to-transparent"></div>
@@ -26,7 +26,7 @@
         {{-- Church logo --}}
         <div class="mb-6">
             <img
-                src="{{ asset('logo.png') }}"
+                src="{{ asset('logo.webp') }}"
                 alt="شعار كنيسة مارجرجس أبو سيفين"
                 class="size-20 object-contain drop-shadow-xl sm:size-24 md:size-28"
                 width="112" height="112"

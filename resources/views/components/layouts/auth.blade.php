@@ -18,7 +18,7 @@
             <div class="flex items-center justify-center rounded-2xl bg-white p-3 shadow-md ring-1 ring-border
                         transition duration-200 group-hover:ring-brand-300">
                 <img
-                    src="{{ asset('logo.png') }}"
+                    src="{{ asset('logo.webp') }}"
                     alt="شعار الكنيسة"
                     class="size-14 object-contain"
                     width="56" height="56"

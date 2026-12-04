@@ -26,7 +26,7 @@
            class="flex items-center gap-2.5 min-w-0"
            aria-label="{{ config('app.name') }}">
             <img
-                src="{{ asset('logo.png') }}"
+                src="{{ asset('logo.webp') }}"
                 alt="شعار الكنيسة"
                 class="size-8 shrink-0 rounded-lg object-contain ring-1 ring-brand-200"
                 width="32" height="32"
