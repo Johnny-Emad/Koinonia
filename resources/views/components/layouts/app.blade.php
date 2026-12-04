@@ -11,7 +11,7 @@
     <link rel="shortcut icon" href="{{ asset('favicon.png') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-screen bg-bg text-text-primary antialiased">
+<body class="min-h-screen overflow-x-clip bg-bg text-text-primary antialiased">
 
     {{-- ══════════════════════════════════════════════════════════
          FIXED NAVBAR — always on top (z-50), full width
@@ -239,10 +239,10 @@
          - pt-14: clears the fixed navbar height
          - pe-0 / pe-64: toggled by JS when sidebar is open on desktop
     ══════════════════════════════════════════════════════════ --}}
-    <div id="content-wrapper" class="flex min-h-screen flex-col pt-14 transition-[padding] duration-300 ease-in-out">
+    <div id="content-wrapper" class="flex min-h-screen min-w-0 flex-col pt-14 transition-[padding] duration-300 ease-in-out">
 
         {{-- ── Page content ─────────────────────────────────────── --}}
-        <main {{ $attributes->merge(['class' => 'mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8']) }}>
+        <main {{ $attributes->merge(['class' => 'mx-auto w-full min-w-0 max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8']) }}>
             {{ $slot }}
         </main>
 
@@ -257,13 +257,13 @@
 
     {{-- ══════════════════════════════════════════════════════════
          SIDEBAR JAVASCRIPT
-         - Mobile (<lg): overlay drawer with backdrop + body scroll lock
-         - Desktop (≥lg): persistent sidebar that shifts page content
+         - Narrow screens (<xl): overlay drawer with backdrop + body scroll lock
+         - Wide screens (≥xl): persistent sidebar that shifts page content
          - State persisted in localStorage so it survives page navigation
     ══════════════════════════════════════════════════════════ --}}
     <script>
         (function () {
-            var DESKTOP_BREAKPOINT = 1024; // matches Tailwind 'lg'
+            var DESKTOP_BREAKPOINT = 1280; // matches Tailwind 'xl'; leaves room for the sidebar and main content
             var STORAGE_KEY = 'sidebar_open';
 
             var sidebar  = document.getElementById('sidebar');
@@ -299,6 +299,7 @@
                         wrapper.style.paddingInlineEnd = '16rem'; // 256px = w-64
                         backdrop.classList.remove('opacity-100');
                         backdrop.classList.add('opacity-0', 'pointer-events-none');
+                        document.body.style.overflow = '';
                     } else {
                         // Overlay drawer: backdrop + scroll lock
                         backdrop.classList.remove('opacity-0', 'pointer-events-none');
