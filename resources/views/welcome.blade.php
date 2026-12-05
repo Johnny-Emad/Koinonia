@@ -7,6 +7,7 @@
     <title>{{ config('app.name') }}</title>
     <link rel="icon" type="image/png" href="{{ asset('favicon.png') }}">
     <link rel="shortcut icon" href="{{ asset('favicon.png') }}">
+    <link rel="preload" as="image" href="{{ asset('BG.webp') }}" fetchpriority="high">
     @vite('resources/css/welcome.css')
 </head>
 <body class="overflow-hidden" style="height: 100dvh; background-color: #1a0d0d;">

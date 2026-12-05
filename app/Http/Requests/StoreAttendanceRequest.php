@@ -25,11 +25,22 @@ class StoreAttendanceRequest extends FormRequest
             return false;
         }
 
+        $accessibleServiceIds = $user->isAdmin() ? null : $user->accessibleServiceIds();
+        $hasServiceAccess = static function (int $serviceId) use ($user, $accessibleServiceIds): bool {
+            if ($user->isAdmin()) {
+                return true;
+            }
+
+            return $user->isActiveAccount()
+                && $user->hasRole('Servant')
+                && $accessibleServiceIds->contains($serviceId);
+        };
+
         $serviceId = $this->input('service_id');
         $service = is_int($serviceId) || is_string($serviceId)
             ? Service::query()->find($serviceId)
             : null;
-        if ($service && ! $user->hasServiceAccess($service->id)) {
+        if ($service && ! $hasServiceAccess($service->id)) {
             return false;
         }
 
@@ -37,7 +48,7 @@ class StoreAttendanceRequest extends FormRequest
         $grade = is_int($gradeId) || is_string($gradeId)
             ? Grade::query()->find($gradeId)
             : null;
-        if ($grade && ! $user->hasServiceAccess($grade->service_id)) {
+        if ($grade && ! $hasServiceAccess($grade->service_id)) {
             return false;
         }
 
@@ -55,7 +66,7 @@ class StoreAttendanceRequest extends FormRequest
             ->unique();
 
         foreach ($studentServiceIds as $serviceId) {
-            if (! $user->hasServiceAccess((int) $serviceId)) {
+            if (! $hasServiceAccess((int) $serviceId)) {
                 return false;
             }
         }

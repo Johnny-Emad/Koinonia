@@ -121,9 +121,7 @@ class DashboardController extends Controller
             ]);
 
         return [
-            'totalStudents' => Student::query()
-                ->whereHas('grade', fn ($query) => $query->whereIn('service_id', $serviceIds))
-                ->count(),
+            'totalStudents' => $studentsByService->sum('studentCount'),
             'studentsByService' => $studentsByService,
             'studentsByGrade' => $studentsByGrade,
             'currentWeekAttendance' => [
@@ -158,49 +156,39 @@ class DashboardController extends Controller
     {
         $sharedDashboard = $this->buildSharedDashboard($serviceIds);
 
-        $servantQuery = User::query()
-            ->whereHas('roles', fn ($query) => $query->where('name', 'Servant'));
-        $preparatoryServiceId = $serviceIds->isNotEmpty()
-            ? Service::query()->where('slug', 'preparatory')->value('id')
-            : null;
-        $secondaryServiceId = $serviceIds->isNotEmpty()
-            ? Service::query()->where('slug', 'secondary')->value('id')
-            : null;
+        $serviceIdBySlug = Service::query()
+            ->whereIn('slug', ['preparatory', 'secondary'])
+            ->pluck('id', 'slug');
+        $preparatoryServiceId = $serviceIdBySlug->get('preparatory');
+        $secondaryServiceId = $serviceIdBySlug->get('secondary');
+
+        $studentsByService = $sharedDashboard['studentsByService'];
+        $studentCountForService = static fn (?int $serviceId): int => $serviceId === null
+            ? 0
+            : (int) ($studentsByService->firstWhere('serviceId', $serviceId)['studentCount'] ?? 0);
+
+        $servants = User::query()
+            ->whereHas('roles', fn ($query) => $query->where('name', 'Servant'))
+            ->with('services:id')
+            ->get(['id']);
+        $servantHasService = static fn (User $servant, ?int $serviceId): bool => $serviceId !== null
+            && $servant->services->contains('id', $serviceId);
 
         return [
             ...$sharedDashboard,
-            'totalStudents' => Student::query()->count(),
-            'preparatoryStudents' => $preparatoryServiceId === null
-                ? 0
-                : Student::query()->whereHas(
-                    'grade',
-                    fn ($query) => $query->where('service_id', $preparatoryServiceId)
-                )->count(),
-            'secondaryStudents' => $secondaryServiceId === null
-                ? 0
-                : Student::query()->whereHas(
-                    'grade',
-                    fn ($query) => $query->where('service_id', $secondaryServiceId)
-                )->count(),
-            'totalServants' => (clone $servantQuery)->count(),
-            'preparatoryServants' => $preparatoryServiceId === null
-                ? 0
-                : (clone $servantQuery)->whereHas(
-                    'services',
-                    fn ($query) => $query->whereKey($preparatoryServiceId)
-                )->count(),
-            'secondaryServants' => $secondaryServiceId === null
-                ? 0
-                : (clone $servantQuery)->whereHas(
-                    'services',
-                    fn ($query) => $query->whereKey($secondaryServiceId)
-                )->count(),
-            'dualServiceServants' => $preparatoryServiceId === null || $secondaryServiceId === null
-                ? 0
-                : (clone $servantQuery)
-                    ->whereHas('services', fn ($query) => $query->whereKey($preparatoryServiceId))
-                    ->whereHas('services', fn ($query) => $query->whereKey($secondaryServiceId))
-                    ->count(),
+            'preparatoryStudents' => $studentCountForService($preparatoryServiceId),
+            'secondaryStudents' => $studentCountForService($secondaryServiceId),
+            'totalServants' => $servants->count(),
+            'preparatoryServants' => $servants
+                ->filter(fn (User $servant): bool => $servantHasService($servant, $preparatoryServiceId))
+                ->count(),
+            'secondaryServants' => $servants
+                ->filter(fn (User $servant): bool => $servantHasService($servant, $secondaryServiceId))
+                ->count(),
+            'dualServiceServants' => $servants
+                ->filter(fn (User $servant): bool => $servantHasService($servant, $preparatoryServiceId)
+                    && $servantHasService($servant, $secondaryServiceId))
+                ->count(),
             'totalActiveAccounts' => User::query()
                 ->where('is_active', true)
                 ->count(),

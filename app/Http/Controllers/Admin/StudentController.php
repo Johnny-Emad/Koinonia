@@ -59,7 +59,6 @@ class StudentController extends Controller
 
         $services = Service::query()->whereIn('id', $serviceIds)->orderBy('name')->get();
         $gradeQuery = Grade::query()
-            ->with('service')
             ->whereIn('service_id', $serviceIds)
             ->orderBy('level');
         if (! empty($validatedFilters['service_id'])) {
@@ -264,8 +263,10 @@ class StudentController extends Controller
     {
         $undoRecords = $request->session()->get('student_undo', []);
 
-        if (! is_array($undoRecords)) {
-            $request->session()->forget('student_undo');
+        if (! is_array($undoRecords) || $undoRecords === []) {
+            if (! is_array($undoRecords)) {
+                $request->session()->forget('student_undo');
+            }
 
             return collect();
         }

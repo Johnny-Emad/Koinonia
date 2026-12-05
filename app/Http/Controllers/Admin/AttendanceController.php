@@ -77,7 +77,6 @@ class AttendanceController extends Controller
         }
 
         $gradesQuery = Grade::query()
-            ->with('service')
             ->whereIn('service_id', $serviceIds)
             ->orderBy('level');
 
@@ -160,7 +159,6 @@ class AttendanceController extends Controller
         }
 
         $gradesQuery = Grade::query()
-            ->with('service')
             ->whereIn('service_id', $serviceIds)
             ->orderBy('level');
 
@@ -219,15 +217,22 @@ class AttendanceController extends Controller
                     ]);
                 }
 
-                foreach ($validated['attendance'] as $entry) {
-                    Attendance::create([
-                        'student_id' => $entry['student_id'],
-                        'attendance_date' => AttendanceWeek::endFromStart($validated['week_start'])->toDateString(),
-                        'week_start' => $validated['week_start'],
-                        'status' => $entry['status'],
-                        'recorded_by' => $request->user()->id,
-                    ]);
-                }
+                $attendanceDate = AttendanceWeek::endFromStart($validated['week_start'])->toDateString();
+                $recordedAt = now();
+
+                Attendance::insert(
+                    collect($validated['attendance'])
+                        ->map(static fn (array $entry): array => [
+                            'student_id' => $entry['student_id'],
+                            'attendance_date' => $attendanceDate,
+                            'week_start' => $validated['week_start'],
+                            'status' => $entry['status'],
+                            'recorded_by' => $request->user()->id,
+                            'created_at' => $recordedAt,
+                            'updated_at' => $recordedAt,
+                        ])
+                        ->all()
+                );
             });
         } catch (UniqueConstraintViolationException) {
             throw ValidationException::withMessages([
