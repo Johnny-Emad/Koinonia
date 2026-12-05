@@ -6,7 +6,6 @@ use App\Models\Attendance;
 use App\Models\Service;
 use App\Models\Student;
 use App\Models\User;
-use App\Services\DashboardCacheService;
 use App\Support\AttendanceWeek;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -14,25 +13,18 @@ use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function __construct(private readonly DashboardCacheService $dashboardCache) {}
-
     public function index(Request $request): View
     {
         $user = $request->user();
         $serviceIds = $user->accessibleServiceIds();
 
         if (! $user->isAdmin()) {
-            $servantDashboard = $this->dashboardCache->rememberServantDashboard(
-                $user->id,
-                fn () => $this->buildSharedDashboard($serviceIds),
-            );
+            $servantDashboard = $this->buildSharedDashboard($serviceIds);
 
             return view('dashboard', ['servantDashboard' => $servantDashboard]);
         }
 
-        $adminDashboard = $this->dashboardCache->rememberAdminDashboard(
-            fn () => $this->buildAdminDashboard($serviceIds),
-        );
+        $adminDashboard = $this->buildAdminDashboard($serviceIds);
 
         return view('dashboard', ['adminDashboard' => $adminDashboard]);
     }

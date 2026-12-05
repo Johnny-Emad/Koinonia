@@ -196,8 +196,7 @@ return [
     'cache' => [
 
         /*
-         * By default all permissions are cached for 24 hours to speed up performance.
-         * When permissions or roles are updated the cache is flushed automatically.
+         * Permission data is not persisted when the configured store is "null".
          */
 
         'expiration_time' => DateInterval::createFromDateString('24 hours'),
@@ -214,7 +213,7 @@ return [
          * file. Using 'default' here means to use the `default` set in cache.php.
          */
 
-        'store' => 'default',
+        'store' => 'null',
 
         /*
          * Columns of the permissions and roles tables that are left out of the

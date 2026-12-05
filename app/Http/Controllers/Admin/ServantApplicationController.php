@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\ServantApplication;
 use App\Models\User;
-use App\Services\DashboardCacheService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -15,8 +14,6 @@ use Illuminate\View\View;
 
 class ServantApplicationController extends Controller
 {
-    public function __construct(private readonly DashboardCacheService $dashboardCache) {}
-
     public function index(): View
     {
         $applications = ServantApplication::query()
@@ -72,10 +69,6 @@ class ServantApplicationController extends Controller
             $user->services()->sync($validated['service_ids']);
         });
 
-        // Service grants changed — flush admin dashboard and that servant's cached view.
-        $this->dashboardCache->forgetAdminDashboard();
-        $this->dashboardCache->forgetServantDashboard($application->user_id);
-
         return back()->with('success', __('The servant application was approved.'));
     }
 
@@ -111,10 +104,6 @@ class ServantApplicationController extends Controller
             $user->syncRoles([]);
             $user->services()->detach();
         });
-
-        // Service grants revoked — flush admin dashboard and that servant's cached view.
-        $this->dashboardCache->forgetAdminDashboard();
-        $this->dashboardCache->forgetServantDashboard($application->user_id);
 
         return back()->with('success', __('The servant application was rejected.'));
     }

@@ -7,9 +7,7 @@ use App\Models\Grade;
 use App\Models\Service;
 use App\Models\Student;
 use App\Models\User;
-use App\Services\DashboardCacheService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
@@ -437,90 +435,35 @@ class DashboardTest extends TestCase
             ]);
     }
 
-    public function test_admin_dashboard_uses_a_valid_cached_payload_with_all_required_keys(): void
+    public function test_admin_dashboard_uses_live_data_when_stale_dashboard_cache_entries_exist(): void
     {
         $admin = $this->createAdmin();
-        $cache = app(DashboardCacheService::class);
-        $studentsByGrade = [[
-            'gradeId' => 42,
-            'gradeName' => 'Cached Grade',
-            'serviceId' => 9,
-            'serviceName' => 'Cached Service',
-            'studentCount' => 17,
-        ]];
-        Cache::put($cache->adminKey(), [
-            'totalStudents' => 17,
+        Cache::put('dashboard:v2:admin', [
+            'totalStudents' => 999,
             'studentsByService' => [],
-            'studentsByGrade' => $studentsByGrade,
-            'currentWeekAttendance' => ['present' => 7, 'absent' => 3],
+            'studentsByGrade' => [],
+            'currentWeekAttendance' => ['present' => 999, 'absent' => 999],
             'recentWeeklyAttendanceSummary' => [],
-            'preparatoryStudents' => 5,
-            'secondaryStudents' => 12,
-            'totalServants' => 4,
-            'preparatoryServants' => 2,
-            'secondaryServants' => 3,
-            'dualServiceServants' => 1,
-            'totalActiveAccounts' => 6,
-        ], DashboardCacheService::ADMIN_TTL);
-
-        $this->actingAs($admin)
-            ->get(route('dashboard'))
-            ->assertOk()
-            ->assertViewHas('adminDashboard', function (array $dashboard) use ($studentsByGrade): bool {
-                $this->assertSame(17, $dashboard['totalStudents']);
-                $this->assertSame($studentsByGrade, $dashboard['studentsByGrade']->all());
-                $this->assertSame(['present' => 7, 'absent' => 3], $dashboard['currentWeekAttendance']);
-
-                return true;
-            });
-    }
-
-    public function test_dashboard_cache_round_trips_collection_data_through_the_database_store(): void
-    {
-        $admin = $this->createAdmin();
-        $cache = app(DashboardCacheService::class);
-        config(['cache.default' => 'database']);
-        Cache::store('database')->forget($cache->adminKey());
-
-        $this->actingAs($admin)
-            ->get(route('dashboard'))
-            ->assertOk()
-            ->assertViewHas('adminDashboard', function (array $dashboard): bool {
-                $this->assertInstanceOf(Collection::class, $dashboard['studentsByService']);
-                $this->assertInstanceOf(Collection::class, $dashboard['studentsByGrade']);
-                $this->assertInstanceOf(Collection::class, $dashboard['recentWeeklyAttendanceSummary']);
-
-                return true;
-            });
-
-        $storedDashboard = Cache::store('database')->get($cache->adminKey());
-        $this->assertIsArray($storedDashboard['studentsByService']);
-        $this->assertIsArray($storedDashboard['studentsByGrade']);
-        $this->assertIsArray($storedDashboard['recentWeeklyAttendanceSummary']);
-
-        $this->get(route('dashboard'))
-            ->assertOk()
-            ->assertViewHas('adminDashboard', static fn (array $dashboard): bool => $dashboard['studentsByGrade']->isEmpty());
-    }
-
-    public function test_admin_dashboard_rebuilds_an_incomplete_current_or_legacy_cache_entry(): void
-    {
-        $admin = $this->createAdmin();
-        $cache = app(DashboardCacheService::class);
-        Cache::put($cache->adminKey(), ['totalStudents' => 999], DashboardCacheService::ADMIN_TTL);
-        Cache::put('dashboard:admin', ['totalStudents' => 888], DashboardCacheService::ADMIN_TTL);
+            'preparatoryStudents' => 999,
+            'secondaryStudents' => 999,
+            'totalServants' => 999,
+            'preparatoryServants' => 999,
+            'secondaryServants' => 999,
+            'dualServiceServants' => 999,
+            'totalActiveAccounts' => 999,
+        ], 900);
+        Cache::put('dashboard:admin', ['totalStudents' => 888], 900);
 
         $this->actingAs($admin)
             ->get(route('dashboard'))
             ->assertOk()
             ->assertViewHas('adminDashboard', static function (array $dashboard): bool {
                 return $dashboard['totalStudents'] === 0
-                    && $dashboard['studentsByGrade']->isEmpty()
                     && $dashboard['currentWeekAttendance'] === ['present' => 0, 'absent' => 0];
             });
     }
 
-    public function test_student_create_grade_change_delete_and_restore_invalidate_dashboard_data(): void
+    public function test_student_changes_are_reflected_in_dashboard_on_the_next_request(): void
     {
         $admin = $this->createAdmin();
         $preparatory = $this->createGrade('Preparatory Service', 'preparatory', 'First Grade', 1);
@@ -572,7 +515,7 @@ class DashboardTest extends TestCase
             ->assertViewHas('adminDashboard', static fn (array $dashboard): bool => $dashboard['totalStudents'] === 1);
     }
 
-    public function test_attendance_create_update_and_delete_invalidate_weekly_dashboard_data(): void
+    public function test_attendance_changes_are_reflected_in_dashboard_on_the_next_request(): void
     {
         $this->travelTo('2026-12-03 12:00:00');
         $admin = $this->createAdmin();
@@ -604,7 +547,7 @@ class DashboardTest extends TestCase
             );
     }
 
-    public function test_dashboard_cache_expires_when_the_attendance_week_changes(): void
+    public function test_current_week_attendance_uses_the_current_week_on_each_request(): void
     {
         $this->travelTo('2026-12-04 23:59:50');
         $admin = $this->createAdmin();
@@ -630,7 +573,7 @@ class DashboardTest extends TestCase
             );
     }
 
-    public function test_servant_cache_is_separate_and_revoked_service_grants_are_not_reused(): void
+    public function test_servant_dashboard_reflects_updated_service_grants(): void
     {
         $admin = $this->createAdmin();
         $preparatory = $this->createGrade('Preparatory Service', 'preparatory', 'Preparatory Grade', 1);
@@ -638,7 +581,6 @@ class DashboardTest extends TestCase
         Student::factory()->create(['grade_id' => $preparatory->id]);
         Student::factory()->create(['grade_id' => $secondary->id]);
         $servant = $this->createServant([$preparatory->service]);
-        $cache = app(DashboardCacheService::class);
 
         $this->actingAs($admin)
             ->get(route('dashboard'))
@@ -650,9 +592,6 @@ class DashboardTest extends TestCase
             ->assertViewHas('servantDashboard', static fn (array $dashboard): bool => $dashboard['totalStudents'] === 1
                 && $dashboard['studentsByGrade']->count() === 1
             );
-
-        $this->assertSame(2, Cache::get($cache->adminKey())['totalStudents'] ?? null);
-        $this->assertSame(1, Cache::get($cache->servantKey($servant->id))['totalStudents'] ?? null);
 
         $this->actingAs($admin)
             ->put(route('admin.users.update', $servant), [
@@ -678,7 +617,7 @@ class DashboardTest extends TestCase
             );
     }
 
-    public function test_service_and_grade_edits_invalidate_cached_labels(): void
+    public function test_dashboard_labels_reflect_service_and_grade_edits(): void
     {
         $admin = $this->createAdmin();
         $grade = $this->createGrade('Original Service', 'service', 'Original Grade', 1);
