@@ -6,8 +6,7 @@
     <meta name="description" content="نظام إدارة الخدمة — كنيسة مارجرجس أبو سيفين">
     <title>{{ config('app.name') }}</title>
     <link rel="icon" type="image/png" href="{{ asset('favicon.png') }}">
-    <link rel="shortcut icon" href="{{ asset('favicon.png') }}">
-    @vite(['resources/css/welcome.css', 'resources/js/app.js'])
+    @vite('resources/css/welcome.css')
 </head>
 <body class="overflow-hidden" style="height: 100dvh; background-color: #1a0d0d;">
 

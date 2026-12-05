@@ -7,8 +7,10 @@ use App\Models\Grade;
 use App\Models\Service;
 use App\Models\Student;
 use App\Models\User;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
@@ -43,6 +45,35 @@ class DashboardTest extends TestCase
             ->assertViewHas('adminDashboard', static fn (array $dashboard): bool => $dashboard['totalStudents'] === 3
                 && $dashboard['totalActiveAccounts'] === 2
             );
+    }
+
+    public function test_admin_dashboard_batches_statistics_queries_by_primary_table(): void
+    {
+        $admin = $this->createAdmin();
+        $this->createGrade('Service', 'service', 'Grade', 1);
+        $queriesByTable = [
+            'students' => 0,
+            'attendances' => 0,
+            'users' => 0,
+        ];
+
+        DB::listen(static function (QueryExecuted $query) use (&$queriesByTable): void {
+            if (preg_match('/^\s*select\b.*?\bfrom\s+[`"]?([a-z_]+)/i', $query->sql, $matches) === 1
+                && array_key_exists(strtolower($matches[1]), $queriesByTable)) {
+                $table = strtolower($matches[1]);
+                $queriesByTable[$table]++;
+            }
+        });
+
+        $this->actingAs($admin)
+            ->get(route('dashboard'))
+            ->assertOk();
+
+        $this->assertSame([
+            'students' => 2,
+            'attendances' => 1,
+            'users' => 2,
+        ], $queriesByTable);
     }
 
     public function test_admin_receives_non_deleted_students_grouped_by_service_and_grade(): void

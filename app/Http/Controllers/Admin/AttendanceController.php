@@ -51,7 +51,8 @@ class AttendanceController extends Controller
                 'student.grade',
                 fn ($query) => $query->whereIn('service_id', $serviceIds)
             )
-            ->whereDate('week_start', $weekStart->toDateString())
+            ->where('week_start', '>=', $weekStart->toDateString())
+            ->where('week_start', '<', $weekStart->addDay()->toDateString())
             ->orderBy('student_id')
             ->orderByDesc('id');
 
@@ -144,7 +145,8 @@ class AttendanceController extends Controller
 
             $existingAttendances = Attendance::query()
                 ->with('student')
-                ->whereDate('week_start', $weekStart->toDateString())
+                ->where('week_start', '>=', $weekStart->toDateString())
+                ->where('week_start', '<', $weekStart->addDay()->toDateString())
                 ->whereHas(
                     'student',
                     fn ($query) => $query->where('grade_id', $grade->id)
@@ -186,9 +188,10 @@ class AttendanceController extends Controller
         $studentIds = collect($validated['attendance'])
             ->pluck('student_id')
             ->map(fn (int|string $studentId): int => (int) $studentId);
+        $weekStart = AttendanceWeek::startFrom($validated['week_start']);
 
         try {
-            DB::transaction(function () use ($request, $validated, $studentIds): void {
+            DB::transaction(function () use ($request, $validated, $studentIds, $weekStart): void {
                 Grade::query()
                     ->whereKey($validated['grade_id'])
                     ->where('service_id', $validated['service_id'])
@@ -209,7 +212,8 @@ class AttendanceController extends Controller
                 }
 
                 $existingStudentIds = Attendance::query()
-                    ->whereDate('week_start', $validated['week_start'])
+                    ->where('week_start', '>=', $weekStart->toDateString())
+                    ->where('week_start', '<', $weekStart->addDay()->toDateString())
                     ->whereIn('student_id', $studentIds)
                     ->pluck('student_id');
 
